@@ -69,4 +69,10 @@ namespace Turbo
 	u64 GetRealTime();
 	/* Returns time in nanoseconds */
 	u64 GetRelativeTime();
+
+	// ##################################################################################
+	//                                        File
+	// ##################################################################################
+
+	bool LoadWholeFile(const char* path, Arena& arena, ByteView& outData);
 } // namespace Turbo

@@ -83,6 +83,16 @@ namespace Turbo
 		return VK_FILTER_NEAREST;
 	}
 
+	FORCEINLINE VkPipelineBindPoint ToVkPipelineBindPoint(EBindPoint bindPoint)
+	{
+		switch (bindPoint)
+		{
+		case EBindPoint::Graphics: return VK_PIPELINE_BIND_POINT_GRAPHICS;
+		case EBindPoint::Compute: return VK_PIPELINE_BIND_POINT_COMPUTE;
+		invalidDefaultCase
+		}
+	}
+
 	void FindStageAccess(EBufState state, VkPipelineStageFlagBits2& outStage, VkAccessFlagBits2& outAccess);
 	void FindStageAccess(ETexState state, EPixFormat format, VkPipelineStageFlagBits2& outStage, VkAccessFlagBits2& outAccess);
 	VkImageLayout FindLayout(ETexState state, EPixFormat format);

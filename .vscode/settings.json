@@ -2,9 +2,16 @@
    "cmake.useCMakePresets": "always",
 
    "cSpell.words": [
-      "verifyf",
       "Blit",
       "blitting",
-      "swapchain"
+      "GLSL",
+      "glslang",
+      "ifndef",
+      "ivec",
+      "spir",
+      "spirv",
+      "swapchain",
+      "verifyf",
+      "VOLK"
    ]
 }

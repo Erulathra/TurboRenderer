@@ -3,6 +3,11 @@
 #include <time.h>
 #include <signal.h>
 
+/* Linux API */
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+
 #include "volk.h"
 #include "GLFW/glfw3.h"
 
@@ -69,6 +74,36 @@ namespace Turbo
 
 		checkNoEntry();
 		return 0;
+	}
+
+	bool LoadWholeFile(const char* path, Arena& arena, ByteView& outData)
+	{
+		bool bResult = false;
+
+		if (i32 fileDescriptor = open(path, O_RDONLY);
+			fileDescriptor >= 0)
+		{
+			struct stat statBuffer;
+			if (fstat(fileDescriptor, &statBuffer) == 0)
+			{
+				const u64 fileSize = statBuffer.st_size;
+				const u64 bufferSize = AlignSize(statBuffer.st_size, 4);
+				if (bufferSize <= arena.Size())
+				{
+					outData.start = (u8*)arena.Allocate(bufferSize);
+					outData.size = fileSize;
+
+					if (read(fileDescriptor, outData.start, fileSize) == statBuffer.st_size)
+					{
+						bResult = true;
+					}
+				}
+			}
+
+			close(fileDescriptor);
+		}
+
+		return bResult;
 	}
 
 	// NOTE(SS): this is not thread safe. It only handles main thread signals interrupts.

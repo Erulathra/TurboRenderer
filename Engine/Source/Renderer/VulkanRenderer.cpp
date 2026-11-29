@@ -46,6 +46,9 @@ namespace Turbo
 		BindingIdx_Num
 	};
 
+	constexpr StringView shaderBasePath = LiteralStringView("Content/Shaders");
+	constexpr StringView shaderSuffix = LiteralStringView(".spv");
+
 	constexpr u64 maxPushConstantsSize = 256;
 
 	// ##################################################################################
@@ -65,6 +68,12 @@ namespace Turbo
 		VmaAllocation vmaAllocation = nullptr;
 	};
 
+	struct IntPipeline
+	{
+		VkPipeline vkPipeline = nullptr;
+		TStaticStack<VkShaderModule, 4> vkShaderModules;
+	};
+
 	// ##################################################################################
 	//                             Internal Data structures
 	// ##################################################################################
@@ -73,6 +82,7 @@ namespace Turbo
 	{
 		TStaticStack<THandle<Texture>, Renderer::maxTextures> texturesToDestroy;
 		TStaticStack<THandle<Buffer>, Renderer::maxBuffers> buffersToDestroy;
+		TStaticStack<THandle<Pipeline>, Renderer::maxPipelines> pipelinesToDestroy;
 	};
 
 	struct DeviceContext
@@ -92,6 +102,8 @@ namespace Turbo
 
 		VmaAllocator vmaAllocator = {};
 
+		Arena ShaderCompilerArena = {};
+
 #if WITH_DEBUG_RENDERING_FEATURES
 		VkDebugUtilsMessengerEXT vkDebugUtilsMessenger = nullptr;
 #endif // WITH_DEBUG_RENDERING_FEATURES
@@ -110,6 +122,7 @@ namespace Turbo
 		/* Resources */
 		TResourcePool<Texture, IntTexture, Renderer::maxTextures> texturePool;
 		TResourcePool<Buffer, IntBuffer, Renderer::maxBuffers> bufferPool;
+		TResourcePool<Pipeline, IntPipeline, Renderer::maxPipelines> pipelinePool;
 
 		DestroyQueue perFrameDestroyQueues[Renderer::maxFramesInFlight];
 
@@ -161,13 +174,13 @@ namespace Turbo
 		return VK_FALSE;
 	}
 
-	void SetResourceName(VkDevice device, VkObjectType type, u64 handle, const char* name)
+	void SetResourceName(VkDevice device, VkObjectType type, void* handle, const char* name)
 	{
 #if WITH_DEBUG_RENDERING_FEATURES
 		const VkDebugUtilsObjectNameInfoEXT nameInfo = {
 			.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT,
 			.objectType = type,
-			.objectHandle = handle,
+			.objectHandle = (u64)handle,
 			.pObjectName = name,
 		};
 		vkSetDebugUtilsObjectNameEXT(device, &nameInfo);
@@ -262,8 +275,40 @@ namespace Turbo
 
 	void EndCommandBuffer(CommandBuffer& commandBuffer)
 	{
+		commandBuffer.boundPipeline = {};	
+
 		CommandBufferContext* cmdContext = GetCmdCtx(commandBuffer.context);
 		vkCheck(vkEndCommandBuffer(cmdContext->vkCmd));
+	}
+
+	VkShaderModule LoadShader(DeviceContext* ctx, Name path)
+	{
+		VkShaderModule result = {};
+
+		/* Make string path */
+		MakeStaticArena(pathArena, 1024);
+		StringView shaderPath = String::BeginString(pathArena);
+		String::AppendString(pathArena, shaderPath, shaderBasePath);
+		String::AppendChar(pathArena, shaderPath, '/');
+		String::AppendString(pathArena, shaderPath, String::MakeStringView(path.stringLookUp));
+		String::AppendString(pathArena, shaderPath, shaderSuffix);
+		String::AppendNul(pathArena, shaderPath);
+
+		/* Load compiled binary */
+		ByteView loadedFile = {};
+		check(LoadWholeFile(shaderPath.start, ctx->ShaderCompilerArena, loadedFile));
+
+		/* Create shader module */
+		const VkShaderModuleCreateInfo shaderModuleCI = {
+			.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
+			.codeSize = AlignSize(loadedFile.size, 4),
+			.pCode = (u32*)loadedFile.start
+		};
+
+		vkCheck(vkCreateShaderModule(ctx->vkDevice, &shaderModuleCI, nullptr, &result));
+		ctx->ShaderCompilerArena.Clear();
+		
+		return result;
 	}
 
 	// ##################################################################################
@@ -280,6 +325,7 @@ namespace Turbo
 		context = engine->persistentMemory.Allocate<DeviceContext>();
 		gpuCtx->texturePool.Init();
 		gpuCtx->bufferPool.Init();
+		gpuCtx->pipelinePool.Init();
 
 		/* Create vulkan instance */
 		{
@@ -454,6 +500,7 @@ namespace Turbo
 				.descriptorBindingPartiallyBound = true,
 				.descriptorBindingVariableDescriptorCount = true,
 				.runtimeDescriptorArray = true,
+				.scalarBlockLayout = true,
 				.bufferDeviceAddress = true,
 			};
 
@@ -538,6 +585,12 @@ namespace Turbo
 
 				gpuCtx->commandBuffers[i] = CreateCommandBuffer(engine->persistentMemory, this);
 			}
+		}
+
+		/* Shader compiler */
+		{
+			constexpr u64 ShaderCompilerArenaSize = 8 * TE_MEBI;
+			gpuCtx->ShaderCompilerArena = Arena::Create(engine->transientMemory.Allocate(ShaderCompilerArenaSize), ShaderCompilerArenaSize);
 		}
 
 		/* Bindless */
@@ -730,7 +783,7 @@ namespace Turbo
 		const VkSemaphoreSubmitInfo waitSemaphoreInfo = {
 			.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
 			.semaphore = gpuCtx->vkImageAcquireSemaphores[gpuCtx->frameInFlightIdx],
-			.stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+			.stageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT, // We are bitting at the end of the frame
 		};
 
 		CommandBufferContext* cmdContext = GetCmdCtx(gpuCtx->commandBuffers[gpuCtx->frameInFlightIdx].context);
@@ -742,7 +795,7 @@ namespace Turbo
 		const VkSemaphoreSubmitInfo signalSemaphoreInfo = {
 			.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
 			.semaphore = gpuCtx->vkRenderCompleteSemaphores[gpuCtx->swapChainImageIdx],
-			.stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+			.stageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT, // We are bitting at the end of the frame
 		};
 
 		const VkSubmitInfo2 submitInfo = {
@@ -805,6 +858,22 @@ namespace Turbo
 			gpuCtx->bufferPool.Release(handle);
 		}
 		queue.buffersToDestroy.Empty();
+
+		for (THandle<Pipeline> handle : queue.pipelinesToDestroy)
+		{
+			IntPipeline* pipeline = gpuCtx->pipelinePool.GetInternal(handle);
+			check(pipeline);
+
+			for (VkShaderModule module : pipeline->vkShaderModules)
+			{
+				vkDestroyShaderModule(gpuCtx->vkDevice, module, nullptr);
+			}
+
+			vkDestroyPipeline(gpuCtx->vkDevice, pipeline->vkPipeline, nullptr);
+
+			gpuCtx->pipelinePool.Release(handle);
+		}
+		queue.pipelinesToDestroy.Empty();
 	}
 
 	u64 GPUDevice::GetFrameIdx() { return gpuCtx->frameIdx; }
@@ -870,6 +939,7 @@ namespace Turbo
 			*intTexture = {
 				.vkImage = swapchainImages[i],
 			};
+			SetResourceName(gpuCtx->vkDevice, VK_OBJECT_TYPE_IMAGE, intTexture->vkImage, "SwapChainImage");
 		}
 
 		TURBO_LOG(Log, "Swapchain created. [%ux%u] (Frames: %u)", swapchainExtent.width, swapchainExtent.height, imagesCount);
@@ -975,7 +1045,7 @@ namespace Turbo
 			&intTexture->vmaAllocation,
 			&allocationInfo
 		));
-		SetResourceName(gpuCtx->vkDevice, VK_OBJECT_TYPE_IMAGE, (u64)intTexture->vkImage, texture->name.stringLookUp);
+		SetResourceName(gpuCtx->vkDevice, VK_OBJECT_TYPE_IMAGE, intTexture->vkImage, texture->name.stringLookUp);
 
 		/* CreateImageView */
 		const VkImageViewCreateInfo imageViewCI = {
@@ -990,7 +1060,7 @@ namespace Turbo
 			}
 		};
 		vkCheck(vkCreateImageView(gpuCtx->vkDevice, &imageViewCI, nullptr, &intTexture->vkImageView));
-		SetResourceName(gpuCtx->vkDevice, VK_OBJECT_TYPE_IMAGE_VIEW, (u64)intTexture->vkImageView, texture->name.stringLookUp);
+		SetResourceName(gpuCtx->vkDevice, VK_OBJECT_TYPE_IMAGE_VIEW, intTexture->vkImageView, texture->name.stringLookUp);
 
 		/* Bind to bindless */
 		{
@@ -1097,7 +1167,7 @@ namespace Turbo
 			&intBuffer->vmaAllocation,
 			&allocationInfo
 		));
-		SetResourceName(gpuCtx->vkDevice, VK_OBJECT_TYPE_BUFFER, (u64)intBuffer->vkBuffer, builder.name.stringLookUp);
+		SetResourceName(gpuCtx->vkDevice, VK_OBJECT_TYPE_BUFFER, intBuffer->vkBuffer, builder.name.stringLookUp);
 
 		buffer->mappedAddress = allocationInfo.pMappedData;
 
@@ -1110,19 +1180,69 @@ namespace Turbo
 		return handle;
 	}
 
+	THandle<Pipeline> GPUDevice::CreateComputePipeline(const ComputePipelineBuilder builder) 
+	{
+		THandle<Pipeline> handle = gpuCtx->pipelinePool.Acquire();
+		Pipeline* pipeline = gpuCtx->pipelinePool.Get(handle);
+		*pipeline = {
+			.bindPoint = EBindPoint::Compute,
+			.name = builder.name,
+		};
+		IntPipeline* intPipeline = gpuCtx->pipelinePool.GetInternal(handle);
+		*intPipeline = {};
+
+		VkShaderModule loadedShader = LoadShader(gpuCtx, builder.shaderPath);
+		intPipeline->vkShaderModules.Push(loadedShader);
+
+		const VkPipelineShaderStageCreateInfo stageInfo = {
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+			.stage = VK_SHADER_STAGE_COMPUTE_BIT,
+			.module = loadedShader,
+			.pName = "main"
+		};
+
+		const VkComputePipelineCreateInfo pipelineCI = {
+			.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
+			.flags = VK_PIPELINE_CREATE_DESCRIPTOR_BUFFER_BIT_EXT,
+			.stage = stageInfo,
+			.layout = gpuCtx->vkBindlessPipelineLayout,
+		};
+
+		vkCheck(vkCreateComputePipelines(
+			gpuCtx->vkDevice,
+			nullptr,
+			1,
+			&pipelineCI,
+			nullptr,
+			&intPipeline->vkPipeline
+		));
+		SetResourceName(gpuCtx->vkDevice, VK_OBJECT_TYPE_PIPELINE, intPipeline->vkPipeline, builder.name.stringLookUp);
+
+		TURBO_LOG(Log, "Creating Compute Pipeline: %s", builder.name.stringLookUp);
+
+		return handle; 
+	}
+
 	Texture* GPUDevice::Access(THandle<Texture> handle) { return gpuCtx->texturePool.Get(handle); }
 	Buffer* GPUDevice::Access(THandle<Buffer> handle) { return gpuCtx->bufferPool.Get(handle); }
+	Pipeline* GPUDevice::Access(THandle<Pipeline> handle) { return gpuCtx->pipelinePool.Get(handle); }
 
 	void GPUDevice::Destroy(THandle<Texture> handle)
 	{
-		check(gpuCtx->texturePool.GetInternal(handle));
+		check(gpuCtx->texturePool.Get(handle));
 		GetCurrentFrameDestroyQueue(gpuCtx).texturesToDestroy.Push(handle);
 	}
 
 	void GPUDevice::Destroy(THandle<Buffer> handle)
 	{
-		check(gpuCtx->bufferPool.GetInternal(handle));
+		check(gpuCtx->bufferPool.Get(handle));
 		GetCurrentFrameDestroyQueue(gpuCtx).buffersToDestroy.Push(handle);
+	}
+
+	void GPUDevice::Destroy(THandle<Pipeline> handle)
+	{
+		check(gpuCtx->pipelinePool.Get(handle));
+		GetCurrentFrameDestroyQueue(gpuCtx).pipelinesToDestroy.Push(handle);
 	}
 
 	// ##################################################################################
@@ -1197,6 +1317,38 @@ namespace Turbo
 		vkCmdPipelineBarrier2(cmdCtx->vkCmd, &dependencyInfo);
 	}
 
+	void CommandBuffer::BindPipeline(THandle<Pipeline> handle) 
+	{
+		DeviceContext* gpuContext = GetGpuCtx(gpu->context);
+
+		Pipeline* pipeline = gpuContext->pipelinePool.Get(handle);
+		IntPipeline* intPipeline = gpuContext->pipelinePool.GetInternal(handle);
+
+		vkCmdBindPipeline(cmdCtx->vkCmd, ToVkPipelineBindPoint(pipeline->bindPoint), intPipeline->vkPipeline);
+		boundPipeline = handle;
+	}
+
+	void CommandBuffer::PushConstants(ByteView data) 
+	{
+		check(boundPipeline);
+		DeviceContext* gpuContext = GetGpuCtx(gpu->context);
+
+		vkCmdPushConstants(
+			cmdCtx->vkCmd,
+			gpuContext->vkBindlessPipelineLayout,
+			VK_SHADER_STAGE_ALL,
+			0,
+			data.size,
+			data.start
+		);
+	}
+
+	void CommandBuffer::Dispatch(IVec3 groupCount) 
+	{
+		check(boundPipeline);
+		vkCmdDispatch(cmdCtx->vkCmd, groupCount.x, groupCount.y, groupCount.z);
+	}
+
 	void CommandBuffer::BlitWholeTexture(THandle<Texture> srcHandle, THandle<Texture> dstHandle, EFilter filter)
 	{
 		const DeviceContext* gpuContext = GetGpuCtx(gpu->context);
@@ -1206,8 +1358,8 @@ namespace Turbo
 		check(srcTexture && dstTexture);
 
 		// If user provide zero as src or dst rect, fill those parameters with texture sizes.
-		const IRect2 srcRect = IRect2(IVec2::Zero(), srcTexture->Size2());
-		const IRect2 dstRect = IRect2(IVec2::Zero(), dstTexture->Size2());
+		const IRect2 srcRect = IRect2(IVec2::Zero(), srcTexture->Size2D());
+		const IRect2 dstRect = IRect2(IVec2::Zero(), dstTexture->Size2D());
 
 		BlitTexture({
 			.srcHandle = srcHandle,

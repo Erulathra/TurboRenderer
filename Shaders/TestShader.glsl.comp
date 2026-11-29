@@ -1,0 +1,29 @@
+#version 460
+
+#extension GL_ARB_shading_language_include: enable
+
+#include "Common.glsl"
+
+layout(scalar, push_constant) uniform constants {
+   uint outTextureId;
+   ivec2 outTextureSize;
+} pc;
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+DECLARE_TEXTURE_UAV(image2D, rgba8, sdrTextures);
+
+void main()
+{
+   ivec2 texCoord = ivec2(gl_GlobalInvocationID);
+
+   if (any(greaterThanEqual(texCoord, pc.outTextureSize)))
+   {
+      return;
+   }
+
+   vec2 uv = (vec2(texCoord) + 0.5f) / vec2(pc.outTextureSize);
+   vec4 color = vec4(uv, 0.f, 1.f);
+
+   imageStore(sdrTextures[pc.outTextureId], texCoord, color);
+}

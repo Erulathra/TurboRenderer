@@ -26,6 +26,42 @@ namespace Turbo
 		Texture3D
 	};
 
+	enum struct ETexState : u32
+	{
+		Undefined = 0,
+
+		SRVGraphics = 1 << 0,
+		SRVCompute = 1 << 1,
+		SRVTraceRays = 1 << 2,
+
+		UAVGraphics = 1 << 3,
+		UAVCompute = 1 << 4,
+		UAVTraceRays = 1 << 5,
+
+		RTVDSVRead = 1 << 6,
+		RTVDSVWrite = 1 << 7,
+
+		TransferSrc = 1 << 8,
+		TransferDst = 1 << 9,
+
+		Present = 1 << 10,
+
+		/* Derived */
+		AllSRV = SRVGraphics | SRVCompute | SRVTraceRays,
+		AllUAV = UAVGraphics | UAVCompute | UAVTraceRays,
+		AllRTVDSV = RTVDSVRead | RTVDSVWrite,
+
+		AllGraphics = SRVGraphics | UAVGraphics | RTVDSVRead | RTVDSVWrite,
+		AllCompute = SRVCompute | UAVCompute,
+		AllTransfer = TransferSrc | TransferDst,
+
+		AllRead = AllSRV | AllUAV | RTVDSVRead | TransferSrc | Present,
+		AllWrite = AllUAV | RTVDSVWrite | TransferDst,
+		All = AllRead | AllWrite,
+		AllShaderResource = AllSRV | AllUAV,
+	};
+	DEFINE_ENUM_OPERATORS(ETexState);
+
 	enum class EPixFormat : u8
 	{
 		Undefined = 0,
@@ -113,41 +149,11 @@ namespace Turbo
 	};
 	DEFINE_ENUM_OPERATORS(EBufState);
 
-	enum struct ETexState : u32
+	enum struct EBindPoint
 	{
-		Undefined = 0,
-
-		SRVGraphics = 1 << 0,
-		SRVCompute = 1 << 1,
-		SRVTraceRays = 1 << 2,
-
-		UAVGraphics = 1 << 3,
-		UAVCompute = 1 << 4,
-		UAVTraceRays = 1 << 5,
-
-		RTVDSVRead = 1 << 6,
-		RTVDSVWrite = 1 << 7,
-
-		TransferSrc = 1 << 8,
-		TransferDst = 1 << 9,
-
-		Present = 1 << 10,
-
-		/* Derived */
-		AllSRV = SRVGraphics | SRVCompute | SRVTraceRays,
-		AllUAV = UAVGraphics | UAVCompute | UAVTraceRays,
-		AllRTVDSV = RTVDSVRead | RTVDSVWrite,
-
-		AllGraphics = SRVGraphics | UAVGraphics | RTVDSVRead | RTVDSVWrite,
-		AllCompute = SRVCompute | UAVCompute,
-		AllTransfer = TransferSrc | TransferDst,
-
-		AllRead = AllSRV | AllUAV | RTVDSVRead | TransferSrc | Present,
-		AllWrite = AllUAV | RTVDSVWrite | TransferDst,
-		All = AllRead | AllWrite,
-		AllShaderResource = AllSRV | AllUAV,
+		Graphics,
+		Compute
 	};
-	DEFINE_ENUM_OPERATORS(ETexState);
 
 	// ##################################################################################
 	//                                    Resources
@@ -193,7 +199,7 @@ namespace Turbo
 
 		/* Helpers */
 		FORCEINLINE IVec3 Size() const { return IVec3(width, height, depth);}
-		FORCEINLINE IVec2 Size2() const { return IVec2(width, height);}
+		FORCEINLINE IVec2 Size2D() const { return IVec2(width, height);}
 	};
 
 	struct BufferBuilder
@@ -210,6 +216,19 @@ namespace Turbo
 		DeviceSize size = {};
 		BindlessIndex bindlessIndex = {};
 		void* mappedAddress = nullptr;
+
+		Name name = Name::None();
+	};
+
+	struct ComputePipelineBuilder
+	{
+		Name shaderPath;
+		Name name; 
+	};
+
+	struct Pipeline
+	{
+		EBindPoint bindPoint = EBindPoint::Graphics;
 
 		Name name = Name::None();
 	};

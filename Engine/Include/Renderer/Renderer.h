@@ -10,9 +10,10 @@ namespace Turbo
 
 	namespace Renderer
 	{
-		constexpr static u32 maxTextures = 1024;
-		constexpr static u32 maxSamplers = 128;
-		constexpr static u32 maxBuffers  = 16 * 1024;
+		constexpr static u32 maxTextures  = 1024;
+		constexpr static u32 maxSamplers  = 128;
+		constexpr static u32 maxBuffers   = 16 * 1024;
+		constexpr static u32 maxPipelines = 64;
 
 		constexpr static u32 maxFramesInFlight = 3;
 
@@ -55,23 +56,31 @@ namespace Turbo
 		/* Resource management */
 		THandle<Texture> CreateTexture(const TextureBuilder builder);
 		THandle<Buffer> CreateBuffer(const BufferBuilder builder);
+		THandle<Pipeline> CreateComputePipeline(const ComputePipelineBuilder builder);
 
 		Texture* Access(THandle<Texture> handle);
 		Buffer* Access(THandle<Buffer> handle);
+		Pipeline* Access(THandle<Pipeline> handle);
 
 		void Destroy(THandle<Texture> handle);
 		void Destroy(THandle<Buffer> handle);
+		void Destroy(THandle<Pipeline> handle);
 	};
 
 	struct CommandBuffer
 	{
-		/* Platform specific context. Hidden under abstraction. */
 		GPUDevice* gpu;
+		/* Platform specific context. Hidden under abstraction. */
 		void* context;
+		THandle<Pipeline> boundPipeline;
 
 		/* API */
 		void BufferBarrier(THandle<Buffer> handle, EBufState oldState, EBufState newState);
 		void TextureBarrier(THandle<Texture> handle, ETexState oldState, ETexState newState);
+
+		void BindPipeline(THandle<Pipeline> handle);
+		void PushConstants(ByteView data);
+		void Dispatch(IVec3 groupCount);
 
 		void BlitWholeTexture(THandle<Texture> srcHandle, THandle<Texture> dstHandle, EFilter filter = EFilter::Linear);
 		void BlitTexture(const BlitTextureInfo& info);

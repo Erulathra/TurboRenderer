@@ -246,6 +246,13 @@ namespace Turbo
 	using Vec3  = TVec3<float>;
 	using DVec3 = TVec3<double>;
 
+	/* Additional functions */
+	FORCEINLINE constexpr IVec3 DivideAndRoundUp(const IVec3& Lhs, const IVec3& Rhs)
+	{
+		check(Rhs.x != 0 && Rhs.y != 0 && Rhs.z != 0);
+		return (Lhs + Rhs - IVec3(1)) / Rhs;
+	}
+
 	// ##################################################################################
 	//                                       TVec4
 	// ##################################################################################

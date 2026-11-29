@@ -2,14 +2,16 @@
 
 namespace Turbo
 {
-	struct Texture;
 	struct GPUDevice;
+	struct Pipeline;
+	struct Texture;
 
 	struct Graphics
 	{
 		/* Data */
-		THandle<Texture> depthTexture;
-		THandle<Texture> sdrSceneColor;
+		THandle<Texture> depthTextureHandle;
+		THandle<Texture> sdrSceneColorHandle;
+		THandle<Pipeline> testComputePipeline;
 
 		/* Layer API */
 		static Graphics* Create(Engine* engine);

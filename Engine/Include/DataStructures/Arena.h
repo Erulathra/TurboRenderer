@@ -29,10 +29,7 @@ namespace Turbo
 		   return arena;
 		}
 
-		u64 Size() const
-		{
-         return (u8*)tip - (u8*)allocation;
-		}
+		u64 Size() const { return (u8*)tip - (u8*)Align16(top); }
 
 		template<typename T>
 		T* Allocate()

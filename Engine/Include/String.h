@@ -78,6 +78,11 @@ namespace Turbo
 			dst.size += 1;
 		}
 
+		inline void AppendNul(Arena& stringArena, StringView& dst)
+		{
+			AppendChar(stringArena, dst, 0);
+		}
+
 		inline void ChopRight(StringView& dst, u64 numCharacters)
 		{
 			check(dst.size >= numCharacters);
