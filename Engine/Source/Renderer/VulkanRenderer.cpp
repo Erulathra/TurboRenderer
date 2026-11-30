@@ -71,7 +71,6 @@ namespace Turbo
 	struct IntPipeline
 	{
 		VkPipeline vkPipeline = nullptr;
-		TStaticStack<VkShaderModule, 4> vkShaderModules;
 	};
 
 	// ##################################################################################
@@ -281,10 +280,8 @@ namespace Turbo
 		vkCheck(vkEndCommandBuffer(cmdContext->vkCmd));
 	}
 
-	VkShaderModule LoadShader(DeviceContext* ctx, Name path)
+	VkShaderModuleCreateInfo* LoadShader(Arena& arena, Name path)
 	{
-		VkShaderModule result = {};
-
 		/* Make string path */
 		MakeStaticArena(pathArena, 1024);
 		StringView shaderPath = String::BeginString(pathArena);
@@ -296,19 +293,17 @@ namespace Turbo
 
 		/* Load compiled binary */
 		ByteView loadedFile = {};
-		check(LoadWholeFile(shaderPath.start, ctx->ShaderCompilerArena, loadedFile));
+		check(LoadWholeFile(shaderPath.start, arena, loadedFile));
 
 		/* Create shader module */
-		const VkShaderModuleCreateInfo shaderModuleCI = {
+		VkShaderModuleCreateInfo* shaderModuleCI = arena.Allocate<VkShaderModuleCreateInfo>();
+		*shaderModuleCI = {
 			.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
 			.codeSize = AlignSize(loadedFile.size, 4),
-			.pCode = (u32*)loadedFile.start
+			.pCode = (u32*)loadedFile.start,
 		};
 
-		vkCheck(vkCreateShaderModule(ctx->vkDevice, &shaderModuleCI, nullptr, &result));
-		ctx->ShaderCompilerArena.Clear();
-		
-		return result;
+		return shaderModuleCI;
 	}
 
 	// ##################################################################################
@@ -477,7 +472,11 @@ namespace Turbo
 
 		/* Create device */
 		{
-			LiteralString deviceExtensions[] = {VK_KHR_SWAPCHAIN_EXTENSION_NAME, VK_EXT_DESCRIPTOR_BUFFER_EXTENSION_NAME};
+			LiteralString deviceExtensions[] = {
+				VK_KHR_SWAPCHAIN_EXTENSION_NAME,
+				VK_EXT_DESCRIPTOR_BUFFER_EXTENSION_NAME,
+				VK_KHR_MAINTENANCE_5_EXTENSION_NAME
+			};
 
 			const float queuePriorities[] = {1.f};
 			const VkDeviceQueueCreateInfo queueCI = {
@@ -518,9 +517,15 @@ namespace Turbo
 				.descriptorBufferCaptureReplay = WITH_DEBUG_RENDERING_FEATURES,
 			};
 
+			VkPhysicalDeviceMaintenance5Features vkMaintenance5Features = {
+				.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_5_FEATURES,
+				.pNext = &vkDescriptorBufferFeatures,
+				.maintenance5 = true,
+			};
+
 			const VkDeviceCreateInfo deviceCI = {
 				.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
-				.pNext = &vkDescriptorBufferFeatures,
+				.pNext = &vkMaintenance5Features,
 				.queueCreateInfoCount = 1,
 				.pQueueCreateInfos = &queueCI,
 				.enabledExtensionCount = arrayLen(deviceExtensions),
@@ -864,11 +869,6 @@ namespace Turbo
 			IntPipeline* pipeline = gpuCtx->pipelinePool.GetInternal(handle);
 			check(pipeline);
 
-			for (VkShaderModule module : pipeline->vkShaderModules)
-			{
-				vkDestroyShaderModule(gpuCtx->vkDevice, module, nullptr);
-			}
-
 			vkDestroyPipeline(gpuCtx->vkDevice, pipeline->vkPipeline, nullptr);
 
 			gpuCtx->pipelinePool.Release(handle);
@@ -1191,13 +1191,13 @@ namespace Turbo
 		IntPipeline* intPipeline = gpuCtx->pipelinePool.GetInternal(handle);
 		*intPipeline = {};
 
-		VkShaderModule loadedShader = LoadShader(gpuCtx, builder.shaderPath);
-		intPipeline->vkShaderModules.Push(loadedShader);
+		gpuCtx->ShaderCompilerArena.Clear();
+		VkShaderModuleCreateInfo* loadedShader = LoadShader(gpuCtx->ShaderCompilerArena, builder.shaderPath);
 
 		const VkPipelineShaderStageCreateInfo stageInfo = {
 			.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+			.pNext = loadedShader,
 			.stage = VK_SHADER_STAGE_COMPUTE_BIT,
-			.module = loadedShader,
 			.pName = "main"
 		};
 
