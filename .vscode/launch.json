@@ -8,6 +8,10 @@
 			"program": "${workspaceFolder}/Build/Development/Runtime/Turbo",
 			"cwd": "${workspaceFolder}",
 			"preLaunchTask": "CMake: build",
+			"initCommands": [
+				"settings set symbols.enable-external-lookup false",
+				"settings set target.preload-symbols false"
+			],
 			"args": []
 		},
 		{
@@ -17,6 +21,10 @@
 			"program": "${workspaceFolder}/Build/Release/Runtime/Turbo",
 			"cwd": "${workspaceFolder}",
 			"preLaunchTask": "CMake: build",
+			"initCommands": [
+				"settings set symbols.enable-external-lookup false",
+				"settings set target.preload-symbols false"
+			],
 			"args": []
 		}
 	]
