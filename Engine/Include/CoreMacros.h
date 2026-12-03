@@ -5,7 +5,7 @@
 // ##################################################################################
 
 #define arrayLen(array) (sizeof(array) / sizeof(array[0]))
-#define invalidDefaultCase default: verify(false); break;
+#define invalidDefaultCase default: verify(false); break
 
 // NOTE(SS): Use only with enum structs
 #define DEFINE_ENUM_OPERATORS(ENUM_TYPE)                                                                               \

@@ -8,20 +8,6 @@ namespace Turbo
 	struct Engine;
 	struct CommandBuffer;
 
-	namespace Renderer
-	{
-		constexpr static u32 maxTextures  = 1024;
-		constexpr static u32 maxSamplers  = 128;
-		constexpr static u32 maxBuffers   = 16 * 1024;
-		constexpr static u32 maxPipelines = 64;
-
-		constexpr static u32 maxFramesInFlight = 3;
-
-		constexpr static DeviceSize maxUniformBufferSize = 64 * TE_KIBI;
-
-		constexpr static u64 gpuTimeOut = 1 * TE_INV_NANO;
-	}
-
 	struct GPUDevice
 	{
 		/* Platform specific context. Hidden under abstraction. */
@@ -57,6 +43,7 @@ namespace Turbo
 		THandle<Texture> CreateTexture(const TextureBuilder builder);
 		THandle<Buffer> CreateBuffer(const BufferBuilder builder);
 		THandle<Pipeline> CreateComputePipeline(const ComputePipelineBuilder builder);
+		THandle<Pipeline> CreateGraphicsPipeline(const GraphicsPipelineBuilder builder);
 
 		Texture* Access(THandle<Texture> handle);
 		Buffer* Access(THandle<Buffer> handle);

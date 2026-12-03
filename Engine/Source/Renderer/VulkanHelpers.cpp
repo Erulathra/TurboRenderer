@@ -14,7 +14,7 @@ namespace Turbo
 			return "Performance";
 		case VK_DEBUG_UTILS_MESSAGE_TYPE_DEVICE_ADDRESS_BINDING_BIT_EXT:
 			return "Device Address Binding";
-			invalidDefaultCase
+			invalidDefaultCase;
 		}
 
 		return "Invalid";

@@ -1,10 +1,34 @@
 #pragma once
 
+#include "DataStructures/Stack.h"
 #include "Math/Structures.h"
 #include "String.h"
 
 namespace Turbo
 {
+	// ##################################################################################
+	//                                    Constants
+	// ##################################################################################
+
+	using DeviceSize = u64;
+	using BindlessIndex = u64; // NOTE(SS): DeviceAddress on Vulkan
+
+	namespace Renderer
+	{
+		constexpr static u32 maxTextures  = 1024;
+		constexpr static u32 maxSamplers  = 128;
+		constexpr static u32 maxBuffers   = 16 * 1024;
+		constexpr static u32 maxPipelines = 64;
+
+		constexpr static u32 maxColorAttachments = 8;
+
+		constexpr static u32 maxFramesInFlight = 3;
+
+		constexpr static DeviceSize maxUniformBufferSize = 64 * TE_KIBI;
+
+		constexpr static u64 gpuTimeOut = 1 * TE_INV_NANO;
+	}
+
 	// ##################################################################################
 	//                                       Enums
 	// ##################################################################################
@@ -149,19 +173,117 @@ namespace Turbo
 	};
 	DEFINE_ENUM_OPERATORS(EBufState);
 
-	enum struct EBindPoint
+	enum struct EBindPoint : u8
 	{
 		Graphics,
 		Compute
 	};
 
+	enum struct EShaderStage : u8
+	{
+		Vertex,
+		Fragment,
+
+		Compute,
+
+		NumGraphics = Fragment + 1
+	};
+
+	enum struct ECullMode : u8
+	{
+		None  = 0,
+		Front = 1 << 0,
+		Back  = 1 << 1,
+	};
+	DEFINE_ENUM_OPERATORS(ECullMode)
+
+	enum struct EPolygonMode : u8
+	{
+		Fill,
+		Line,
+		Point
+	};
+
+	enum struct EFrontFace : u8
+	{
+		CounterClockwise,
+		Clockwise
+	};
+
+	enum struct ECompareOp : u8
+	{
+		Never,
+		Less,
+		Equal,
+		LessOrEqual,
+		Greater,
+		NotEqual,
+		GreaterOrEqual,
+		Always
+	};
+
+	enum struct EBlendOp : u8
+	{
+		Add,
+		Subtract,
+		Min,
+		Max
+	};
+
+	enum struct EBlendFactor : u8
+	{
+		Zero,
+		One,
+		SrcColor,
+		OneMinusSrcColor,
+		DstColor,
+		OneMinusDstColor,
+		DstAlpha,
+		OneMinusDstAlpha,
+		SrcAlpha,
+		OneMinusSrcAlpha,
+		ConstantColor,
+		OneMinusConstantColor,
+		ConstantAlpha,
+		OneMinusConstantAlpha,
+		SrcAlphaSaturate,
+	};
+
+	enum struct EColorComponent : u8
+	{
+		None = 0,
+		R    = 1 << 0,
+		G    = 1 << 1, 
+		B    = 1 << 2, 
+		A    = 1 << 3, 
+
+		RGB  = R | G | B,
+		RGBA = R | G | B | A,
+	};
+	DEFINE_ENUM_OPERATORS(EColorComponent)
+
+	enum struct EDepthStencilFlags : u8
+	{
+		None             = 0,
+		EnableDepthTest  = 1 << 0,
+		EnableWriteDepth = 1 << 1,
+		// EnableStencil    = 1 << 2
+	};
+	DEFINE_ENUM_OPERATORS(EDepthStencilFlags)
+
+	enum struct EPrimitiveTopology : u8
+	{
+		PointList,
+		LineList,
+		LineStrip,
+		TriangleList,
+		TriangleStrip,
+		TriangleFan
+	};
+
 	// ##################################################################################
 	//                                    Resources
 	// ##################################################################################
-
-	/*  */
-	using DeviceSize = u64;
-	using BindlessIndex = u64; // NOTE(SS): DeviceAddress on Vulkan
 
 	struct TextureBuilder
 	{
@@ -222,8 +344,76 @@ namespace Turbo
 
 	struct ComputePipelineBuilder
 	{
-		Name shaderPath;
-		Name name; 
+		Name shaderPath = Name::None();
+		Name name = Name::None(); 
+	};
+
+	struct ShaderStage
+	{
+		EShaderStage stage = EShaderStage::Fragment;
+		Name shaderPath = Name::None();
+	};
+
+	struct BlendState
+	{
+		EBlendFactor srcColorFactor = EBlendFactor::One;
+		EBlendFactor dstColorFactor = EBlendFactor::One;
+		EBlendOp colorOp = EBlendOp::Add;
+
+		EBlendFactor srcAlphaFactor = EBlendFactor::One;
+		EBlendFactor dstAlphaFactor = EBlendFactor::One;
+		EBlendOp alphaOp = EBlendOp::Add;
+
+		EColorComponent componentMask = EColorComponent::RGBA;
+
+		bool bBlendEnabled = false;
+
+		static BlendState NoBlending() { return {}; }
+		static BlendState Additive()
+		{
+			return {
+				.srcColorFactor = EBlendFactor::SrcAlpha,
+				.dstColorFactor = EBlendFactor::One,
+				.colorOp = EBlendOp::Add,
+				.srcAlphaFactor = EBlendFactor::One,
+				.dstAlphaFactor = EBlendFactor::Zero,
+				.alphaOp = EBlendOp::Add,
+				.bBlendEnabled = true,
+			};
+		}
+		static BlendState Alpha()
+		{
+			return {
+				.srcColorFactor = EBlendFactor::SrcAlpha,
+				.dstColorFactor = EBlendFactor::OneMinusSrcAlpha,
+				.colorOp = EBlendOp::Add,
+				.srcAlphaFactor = EBlendFactor::One,
+				.dstAlphaFactor = EBlendFactor::Zero,
+				.alphaOp = EBlendOp::Add,
+				.bBlendEnabled = true,
+			};
+		}
+	};
+
+	struct GraphicsPipelineBuilder
+	{
+		ECullMode cullMode = ECullMode::Back;
+		EPolygonMode polygonMode = EPolygonMode::Fill;
+		EFrontFace frontFace = EFrontFace::CounterClockwise;
+		EPrimitiveTopology topology = EPrimitiveTopology::TriangleList;
+
+		ECompareOp depthCompareOp = ECompareOp::Greater;
+		EDepthStencilFlags depthStencilFlags = EDepthStencilFlags::None;
+
+		u8 numColorAttachments = 0;
+		BlendState blendStates[Renderer::maxColorAttachments];
+		EPixFormat colorAttachmentFormats[Renderer::maxColorAttachments];
+		EPixFormat depthStencilFormat = EPixFormat::Undefined;
+
+		u8 numShaderStages = 0;
+		ShaderStage shaderStates[(u8)EShaderStage::NumGraphics];
+
+		Name name = Name::None();
 	};
 
 	struct Pipeline

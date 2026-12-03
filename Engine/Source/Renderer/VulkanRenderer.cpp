@@ -167,7 +167,7 @@ namespace Turbo
 			TURBO_LOG(Error, "[Vulkan Validation][" SV_FMT "] %s", SV_ARG(typeString), callbackData->pMessage);
 			DEBUG_BREAK();
 			break;
-		invalidDefaultCase
+		invalidDefaultCase;
 		}
 
 		return VK_FALSE;
@@ -487,7 +487,8 @@ namespace Turbo
 			};
 
 			VkPhysicalDeviceFeatures vk10Features = {
-				.samplerAnisotropy = true
+				.fillModeNonSolid = true,
+				.samplerAnisotropy = true,
 			};
 
 			VkPhysicalDeviceVulkan12Features vk12Features = {
@@ -1220,7 +1221,159 @@ namespace Turbo
 
 		TURBO_LOG(Log, "Creating Compute Pipeline: %s", builder.name.stringLookUp);
 
-		return handle; 
+		return handle;
+	}
+
+	THandle<Pipeline> GPUDevice::CreateGraphicsPipeline(const GraphicsPipelineBuilder builder) 
+	{
+		check(builder.numColorAttachments > 0 && builder.numColorAttachments <= Renderer::maxColorAttachments);
+		check(builder.numShaderStages > 0 && builder.numShaderStages <= (u8)EShaderStage::NumGraphics);
+
+		THandle<Pipeline> handle = gpuCtx->pipelinePool.Acquire();
+		Pipeline* pipeline = gpuCtx->pipelinePool.Get(handle);
+		*pipeline = {
+			.bindPoint = EBindPoint::Graphics,
+			.name = builder.name,
+		};
+		IntPipeline* intPipeline = gpuCtx->pipelinePool.GetInternal(handle);
+		*intPipeline = {};
+
+		/* Load shaders and create shader stages create infos */
+		gpuCtx->ShaderCompilerArena.Clear();
+		VkPipelineShaderStageCreateInfo shaderStageCIs[(u8)EShaderStage::NumGraphics];
+
+		for (u32 stageId = 0; stageId < builder.numShaderStages; ++stageId)
+		{
+		 	const ShaderStage& shaderStage = builder.shaderStates[stageId];
+
+			VkShaderModuleCreateInfo* loadedShader = LoadShader(gpuCtx->ShaderCompilerArena, shaderStage.shaderPath);
+
+			VkPipelineShaderStageCreateInfo& stageCI = shaderStageCIs[stageId];
+			stageCI = VkPipelineShaderStageCreateInfo{
+				.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+				.pNext = loadedShader,
+				.stage = ToVkShaderStageFlags(shaderStage.stage),
+				.pName = "main"
+			};
+		}
+
+		VkGraphicsPipelineCreateInfo pipelineCI = {
+			.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
+			.flags = VK_PIPELINE_CREATE_DESCRIPTOR_BUFFER_BIT_EXT,
+			.stageCount = builder.numShaderStages,
+			.pStages = shaderStageCIs,
+			.layout = gpuCtx->vkBindlessPipelineLayout
+		};
+
+		const VkPipelineVertexInputStateCreateInfo vertexInputStateCI = {
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
+		};
+		pipelineCI.pVertexInputState = &vertexInputStateCI;
+
+		const VkPipelineInputAssemblyStateCreateInfo inputAssemblyState = {
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
+			.topology = ToVkPrimitiveTopology(builder.topology),
+		};
+		pipelineCI.pInputAssemblyState = &inputAssemblyState;
+
+
+		/* Color blending */
+		VkPipelineColorBlendAttachmentState vkBlendStates[Renderer::maxColorAttachments];
+		for (u32 i = 0; i < builder.numColorAttachments; ++i)
+		{
+			const BlendState& blendState = builder.blendStates[i];
+
+			vkBlendStates[i] = {
+				.blendEnable = ToVkBool(blendState.bBlendEnabled),
+				.srcColorBlendFactor = ToVkBlendFactor(blendState.srcColorFactor),
+				.dstColorBlendFactor = ToVkBlendFactor(blendState.dstColorFactor),
+				.colorBlendOp = ToVkBlendOp(blendState.colorOp),
+				.srcAlphaBlendFactor = ToVkBlendFactor(blendState.srcAlphaFactor),
+				.dstAlphaBlendFactor = ToVkBlendFactor(blendState.dstAlphaFactor),
+				.alphaBlendOp = ToVkBlendOp(blendState.alphaOp),
+				.colorWriteMask = ToVkColorWriteMask(blendState.componentMask),
+			};
+		}
+
+		const VkPipelineColorBlendStateCreateInfo colorBlending = {
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
+			.attachmentCount = builder.numColorAttachments,
+			.pAttachments = vkBlendStates
+		};
+		pipelineCI.pColorBlendState = &colorBlending;
+
+		const VkPipelineDepthStencilStateCreateInfo depthStencilCI = {
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
+			.depthTestEnable = ToVkBool((builder.depthStencilFlags & EDepthStencilFlags::EnableDepthTest) != 0),
+			.depthWriteEnable = ToVkBool((builder.depthStencilFlags & EDepthStencilFlags::EnableWriteDepth) != 0),
+			.depthCompareOp = ToVkCompareOp(builder.depthCompareOp),
+			// .stencilTestEnable = ToVkBool((builder.depthStencilFlags & EDepthStencilFlags::EnableStencil) != 0),
+			.minDepthBounds = 0.f,
+			.maxDepthBounds = 1.f,
+		};
+		pipelineCI.pDepthStencilState = &depthStencilCI;
+
+		const VkPipelineMultisampleStateCreateInfo multisampleStateCI = {
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
+			.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT,
+			.sampleShadingEnable = VK_FALSE,
+		};
+		pipelineCI.pMultisampleState = &multisampleStateCI;
+
+		const VkPipelineRasterizationStateCreateInfo rasterizationStateCI = {
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
+			.polygonMode = ToVkPolygonMode(builder.polygonMode),
+			.cullMode = ToVkCullModeFlags(builder.cullMode),
+			.frontFace = ToVkFrontFace(builder.frontFace),
+			.lineWidth = 1.f,
+		};
+		pipelineCI.pRasterizationState = &rasterizationStateCI;
+
+		const VkPipelineViewportStateCreateInfo viewportStateCI = {
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,
+			.viewportCount = 1,
+			.scissorCount = 1,
+		};
+		pipelineCI.pViewportState = &viewportStateCI;
+
+		const VkDynamicState dynamicStates[] = {
+			VK_DYNAMIC_STATE_VIEWPORT,
+			VK_DYNAMIC_STATE_SCISSOR,
+		};
+
+		const VkPipelineDynamicStateCreateInfo dynamicStateCI = {
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
+			.dynamicStateCount = arrayLen(dynamicStates),
+			.pDynamicStates = dynamicStates,
+		};
+		pipelineCI.pDynamicState = &dynamicStateCI;
+
+		VkFormat colorAttachmentFormats[Renderer::maxColorAttachments];
+		for (u32 i = 0; i < builder.numColorAttachments; ++i)
+		{
+			colorAttachmentFormats[i] = ToVkFormat(builder.colorAttachmentFormats[i]);
+		}
+
+		const VkPipelineRenderingCreateInfo pipelineRenderingCI = {
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
+			.colorAttachmentCount = builder.numColorAttachments,
+			.pColorAttachmentFormats = colorAttachmentFormats,
+			.depthAttachmentFormat = ToVkFormat(builder.depthStencilFormat),
+			.stencilAttachmentFormat = ToVkFormat(builder.depthStencilFormat),
+		};
+		pipelineCI.pNext = &pipelineRenderingCI;
+
+		vkCheck(vkCreateGraphicsPipelines(
+			gpuCtx->vkDevice,
+			nullptr,
+			1,
+			&pipelineCI,
+			nullptr,
+			&intPipeline->vkPipeline
+		));
+		SetResourceName(gpuCtx->vkDevice, VK_OBJECT_TYPE_PIPELINE, intPipeline->vkPipeline, builder.name.stringLookUp);
+
+		return handle;
 	}
 
 	Texture* GPUDevice::Access(THandle<Texture> handle) { return gpuCtx->texturePool.Get(handle); }
