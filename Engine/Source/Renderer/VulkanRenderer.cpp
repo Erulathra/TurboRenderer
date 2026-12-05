@@ -985,7 +985,7 @@ namespace Turbo
 		return {texture->width, texture->height};
 	}
 
-	THandle<Texture> GPUDevice::CreateTexture(const TextureBuilder builder)
+	THandle<Texture> GPUDevice::CreateTexture(const TextureDesc builder)
 	{
 		THandle<Texture> handle = gpuCtx->texturePool.Acquire();
 		Texture* texture = gpuCtx->texturePool.Get(handle);
@@ -1121,7 +1121,7 @@ namespace Turbo
 		return handle;
 	}
 
-	THandle<Buffer> GPUDevice::CreateBuffer(const BufferBuilder builder)
+	THandle<Buffer> GPUDevice::CreateBuffer(const BufferDesc builder)
 	{
 		THandle<Buffer> handle = gpuCtx->bufferPool.Acquire();
 		Buffer* buffer = gpuCtx->bufferPool.Get(handle);
@@ -1181,7 +1181,7 @@ namespace Turbo
 		return handle;
 	}
 
-	THandle<Pipeline> GPUDevice::CreateComputePipeline(const ComputePipelineBuilder builder) 
+	THandle<Pipeline> GPUDevice::CreateComputePipeline(const ComputePipelineDesc builder) 
 	{
 		THandle<Pipeline> handle = gpuCtx->pipelinePool.Acquire();
 		Pipeline* pipeline = gpuCtx->pipelinePool.Get(handle);
@@ -1224,7 +1224,7 @@ namespace Turbo
 		return handle;
 	}
 
-	THandle<Pipeline> GPUDevice::CreateGraphicsPipeline(const GraphicsPipelineBuilder builder) 
+	THandle<Pipeline> GPUDevice::CreateGraphicsPipeline(const GraphicsPipelineDesc builder) 
 	{
 		check(builder.numColorAttachments > 0 && builder.numColorAttachments <= Renderer::maxColorAttachments);
 		check(builder.numShaderStages > 0 && builder.numShaderStages <= (u8)EShaderStage::NumGraphics);

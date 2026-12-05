@@ -40,10 +40,10 @@ namespace Turbo
 		UVec2 GetSurfaceSize();
 
 		/* Resource management */
-		THandle<Texture> CreateTexture(const TextureBuilder builder);
-		THandle<Buffer> CreateBuffer(const BufferBuilder builder);
-		THandle<Pipeline> CreateComputePipeline(const ComputePipelineBuilder builder);
-		THandle<Pipeline> CreateGraphicsPipeline(const GraphicsPipelineBuilder builder);
+		THandle<Texture> CreateTexture(const TextureDesc builder);
+		THandle<Buffer> CreateBuffer(const BufferDesc builder);
+		THandle<Pipeline> CreateComputePipeline(const ComputePipelineDesc builder);
+		THandle<Pipeline> CreateGraphicsPipeline(const GraphicsPipelineDesc builder);
 
 		Texture* Access(THandle<Texture> handle);
 		Buffer* Access(THandle<Buffer> handle);

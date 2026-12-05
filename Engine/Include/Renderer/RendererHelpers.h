@@ -285,7 +285,7 @@ namespace Turbo
 	//                                    Resources
 	// ##################################################################################
 
-	struct TextureBuilder
+	struct TextureDesc
 	{
 		u16 width = 1;
 		u16 height = 1;
@@ -299,7 +299,7 @@ namespace Turbo
 		Name name;
 
 		/* Constructors */
-		inline static TextureBuilder Create2D(UVec2 size, EPixFormat format, ETexFlags flags, Name name)
+		inline static TextureDesc Create2D(UVec2 size, EPixFormat format, ETexFlags flags, Name name)
 		{
 			return {
 				.width = TruncToU16(size.x), .height = TruncToU16(size.y), .flags = flags, .format = format, .name = name
@@ -324,7 +324,7 @@ namespace Turbo
 		FORCEINLINE IVec2 Size2D() const { return IVec2(width, height);}
 	};
 
-	struct BufferBuilder
+	struct BufferDesc
 	{
 		EBufFlags flags = EBufFlags::None;
 		DeviceSize size = 0;
@@ -342,7 +342,7 @@ namespace Turbo
 		Name name = Name::None();
 	};
 
-	struct ComputePipelineBuilder
+	struct ComputePipelineDesc
 	{
 		Name shaderPath = Name::None();
 		Name name = Name::None(); 
@@ -395,7 +395,7 @@ namespace Turbo
 		}
 	};
 
-	struct GraphicsPipelineBuilder
+	struct GraphicsPipelineDesc
 	{
 		ECullMode cullMode = ECullMode::Back;
 		EPolygonMode polygonMode = EPolygonMode::Fill;

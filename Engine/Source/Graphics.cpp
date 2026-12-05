@@ -62,14 +62,14 @@ namespace Turbo
 		if (sdrSceneColorHandle) { gpu->Destroy(sdrSceneColorHandle); }
 
 		/* Create new one */
-		depthTextureHandle = gpu->CreateTexture(TextureBuilder::Create2D(
+		depthTextureHandle = gpu->CreateTexture(TextureDesc::Create2D(
 				newSize,
 				EPixFormat::D32sfloat,
 				ETexFlags::SampledImage | ETexFlags::RenderTarget,
 				Name("SceneDepth")
 		));
 
-		sdrSceneColorHandle = gpu->CreateTexture(TextureBuilder::Create2D(
+		sdrSceneColorHandle = gpu->CreateTexture(TextureDesc::Create2D(
 				newSize,
 				EPixFormat::RGBA8unorm,
 				ETexFlags::SampledImage | ETexFlags::StorageImage | ETexFlags::RenderTarget,
