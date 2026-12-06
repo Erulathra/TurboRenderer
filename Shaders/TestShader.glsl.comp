@@ -4,15 +4,15 @@
 
 #include "Common.glsl"
 
-layout(scalar, push_constant) uniform constants {
-   uint outTextureId;
-   ivec2 outTextureSize;
+layout(scalar, push_constant) uniform PushConstants
+{
+	uint outTextureId;
+	ivec2 outTextureSize;
 } pc;
-
-layout(local_size_x = 8, local_size_y = 8) in;
 
 DECLARE_TEXTURE_UAV(image2D, rgba8, sdrTextures);
 
+layout(local_size_x = 8, local_size_y = 8) in;
 void main()
 {
    ivec2 texCoord = ivec2(gl_GlobalInvocationID);

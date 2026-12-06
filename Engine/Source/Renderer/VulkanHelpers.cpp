@@ -62,12 +62,12 @@ namespace Turbo
 			}
 			else
 			{
-				outLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+				outLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL;
 			}
 		}
 		else if ((state & ETexState::AllRTVDSV) != 0)
 		{
-			outLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+			outLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL;
 		}
 		else if ((state & ETexState::AllUAV) != 0)
 		{
@@ -100,8 +100,6 @@ namespace Turbo
 
 		if (state == ETexState::Undefined)
 		{
-			outAccess = VK_ACCESS_2_NONE;
-			outStage = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
 			return;
 		}
 

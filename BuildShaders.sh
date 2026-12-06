@@ -9,6 +9,8 @@ output_path="./Content/Shaders"
 # Add shaders to compile
 shaders=(
    TestShader.glsl.comp
+   TestShader.glsl.vert
+   TestShader.glsl.frag
 )
 
 while getopts "hr" opt; do
@@ -26,7 +28,7 @@ else
       mkdir $output_path
    fi
 
-   for file in $shaders; do
+   for file in ${shaders[@]}; do
       file_path=$(realpath $base_path/$file)
       file_output_path=$(realpath $output_path/$file.spv)
 

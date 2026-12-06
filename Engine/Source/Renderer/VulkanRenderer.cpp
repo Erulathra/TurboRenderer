@@ -89,6 +89,7 @@ namespace Turbo
 		VkInstance vkInstance = nullptr;
 		VkPhysicalDevice vkPhysicalDevice = nullptr;
 		VkDevice vkDevice = nullptr;
+		VkCommandPool vkCommandPool = nullptr;
 
 		u32 graphicsQueueFamily = 0;
 		VkQueue vkGraphicsQueue = nullptr;
@@ -112,11 +113,14 @@ namespace Turbo
 		u64 frameInFlightIdx = 0;
 		u32 swapChainImageIdx = 0;
 
-		VkCommandPool vkCommandPool = nullptr;
-		CommandBuffer commandBuffers[Renderer::maxFramesInFlight];
-		VkFence vkFences[Renderer::maxFramesInFlight];
+		CommandBuffer frameCommandBuffers[Renderer::maxFramesInFlight];
+		VkFence vkFrameFences[Renderer::maxFramesInFlight];
 		VkSemaphore vkImageAcquireSemaphores[Renderer::maxFramesInFlight];
 		VkSemaphore vkRenderCompleteSemaphores[Renderer::maxFramesInFlight];
+
+		/* Immediate submit */
+		CommandBuffer immediateCommandBuffer;
+		VkFence vkImmediateFence;
 
 		/* Resources */
 		TResourcePool<Texture, IntTexture, Renderer::maxTextures> texturePool;
@@ -475,7 +479,8 @@ namespace Turbo
 			LiteralString deviceExtensions[] = {
 				VK_KHR_SWAPCHAIN_EXTENSION_NAME,
 				VK_EXT_DESCRIPTOR_BUFFER_EXTENSION_NAME,
-				VK_KHR_MAINTENANCE_5_EXTENSION_NAME
+				VK_KHR_MAINTENANCE_5_EXTENSION_NAME,
+				VK_KHR_SHADER_RELAXED_EXTENDED_INSTRUCTION_EXTENSION_NAME,
 			};
 
 			const float queuePriorities[] = {1.f};
@@ -524,9 +529,15 @@ namespace Turbo
 				.maintenance5 = true,
 			};
 
+			VkPhysicalDeviceShaderRelaxedExtendedInstructionFeaturesKHR relaxedInstructionFeatures = {
+				.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_RELAXED_EXTENDED_INSTRUCTION_FEATURES_KHR,
+				.pNext = &vkMaintenance5Features,
+				.shaderRelaxedExtendedInstruction = true,
+			};
+
 			const VkDeviceCreateInfo deviceCI = {
 				.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
-				.pNext = &vkMaintenance5Features,
+				.pNext = &relaxedInstructionFeatures,
 				.queueCreateInfoCount = 1,
 				.pQueueCreateInfos = &queueCI,
 				.enabledExtensionCount = arrayLen(deviceExtensions),
@@ -565,14 +576,25 @@ namespace Turbo
 			TURBO_LOG(Log, "VMA Allocator created.");
 		}
 
-		/* Init per frame in flight data */
+		/* Init command pool */
 		{
 			const VkCommandPoolCreateInfo commandPoolCI = {
 				.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
 				.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,
 			};
-
 			vkCheck(vkCreateCommandPool(gpuCtx->vkDevice, &commandPoolCI, nullptr, &gpuCtx->vkCommandPool));
+		}
+		
+		/* Init immediate command buffer */
+		{
+			const VkFenceCreateInfo fenceCI = { .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO };
+			vkCheck(vkCreateFence(gpuCtx->vkDevice, &fenceCI, nullptr, &gpuCtx->vkImmediateFence));
+
+			gpuCtx->immediateCommandBuffer = CreateCommandBuffer(engine->persistentMemory, this);
+		}
+
+		/* Init per frame in flight data */
+		{
 
 			const VkFenceCreateInfo fenceCI = {
 				.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
@@ -585,11 +607,11 @@ namespace Turbo
 
 			for (u32 i = 0; i < Renderer::maxFramesInFlight; ++i)
 			{
-				vkCheck(vkCreateFence(gpuCtx->vkDevice, &fenceCI, nullptr, &gpuCtx->vkFences[i]));
+				vkCheck(vkCreateFence(gpuCtx->vkDevice, &fenceCI, nullptr, &gpuCtx->vkFrameFences[i]));
 				vkCheck(vkCreateSemaphore(gpuCtx->vkDevice, &semaphoreCI, nullptr, &gpuCtx->vkImageAcquireSemaphores[i]));
 				vkCheck(vkCreateSemaphore(gpuCtx->vkDevice, &semaphoreCI, nullptr, &gpuCtx->vkRenderCompleteSemaphores[i]));
 
-				gpuCtx->commandBuffers[i] = CreateCommandBuffer(engine->persistentMemory, this);
+				gpuCtx->frameCommandBuffers[i] = CreateCommandBuffer(engine->persistentMemory, this);
 			}
 		}
 
@@ -715,10 +737,13 @@ namespace Turbo
 		/* Destroy per frame data */
 		for (u32 i = 0; i < Renderer::maxFramesInFlight; ++i)
 		{
-			vkDestroyFence(gpuCtx->vkDevice, gpuCtx->vkFences[i], nullptr);
+			vkDestroyFence(gpuCtx->vkDevice, gpuCtx->vkFrameFences[i], nullptr);
 			vkDestroySemaphore(gpuCtx->vkDevice, gpuCtx->vkImageAcquireSemaphores[i], nullptr);
 			vkDestroySemaphore(gpuCtx->vkDevice, gpuCtx->vkRenderCompleteSemaphores[i], nullptr);
 		}
+
+		vkDestroyFence(gpuCtx->vkDevice, gpuCtx->vkImmediateFence, nullptr);
+
 		vkDestroyCommandPool(gpuCtx->vkDevice, gpuCtx->vkCommandPool, nullptr);
 
 		DestroySwapchain();
@@ -736,7 +761,7 @@ namespace Turbo
 		vkDestroyInstance(gpuCtx->vkInstance, nullptr);
 	}
 
-	CommandBuffer* GPUDevice::GetCommandBuffer() { return &gpuCtx->commandBuffers[gpuCtx->frameInFlightIdx]; }
+	CommandBuffer* GPUDevice::GetCommandBuffer() { return &gpuCtx->frameCommandBuffers[gpuCtx->frameInFlightIdx]; }
 	THandle<Texture> GPUDevice::GetPresentTexture() { return gpuCtx->swapchainImages[gpuCtx->swapChainImageIdx]; }
 
 	void GPUDevice::WaitGPUIdle() { vkCheck(vkDeviceWaitIdle(gpuCtx->vkDevice)); }
@@ -746,7 +771,7 @@ namespace Turbo
 		/* Wait for gpu fence */
 		vkCheck(vkWaitForFences(
 			gpuCtx->vkDevice,
-			1, &gpuCtx->vkFences[gpuCtx->frameInFlightIdx],
+			1, &gpuCtx->vkFrameFences[gpuCtx->frameInFlightIdx],
 			VK_TRUE,
 			Renderer::gpuTimeOut
 		));
@@ -775,15 +800,38 @@ namespace Turbo
 			vkCheck(acquireNextImageResult);
 
 			/* Reset fence */
-			vkCheck(vkResetFences(gpuCtx->vkDevice, 1, &gpuCtx->vkFences[gpuCtx->frameInFlightIdx]));
-			BeginCommandBuffer(gpuCtx->commandBuffers[gpuCtx->frameInFlightIdx]);
+			vkCheck(vkResetFences(gpuCtx->vkDevice, 1, &gpuCtx->vkFrameFences[gpuCtx->frameInFlightIdx]));
+			CommandBuffer currentCommandBuffer = gpuCtx->frameCommandBuffers[gpuCtx->frameInFlightIdx];
+			BeginCommandBuffer(currentCommandBuffer);
+
+			/* NOTE(SS): Serialize frame-to-frame work. We don't want to make multiple frames overlap.
+			             https://erfan-ahmadi.github.io/blog/frames-in-flight/ */
+			{
+				const VkMemoryBarrier2 memoryBarrier = {
+					.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
+					.srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+					.srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT,
+					.dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+					.dstAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT | VK_ACCESS_2_MEMORY_READ_BIT,
+				};
+
+				const VkDependencyInfo dependencyInfo = {
+					.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
+					.memoryBarrierCount = 1,
+					.pMemoryBarriers = &memoryBarrier,
+				};
+
+				CommandBufferContext* cmdContext = GetCmdCtx(currentCommandBuffer.context);
+				vkCmdPipelineBarrier2(cmdContext->vkCmd, &dependencyInfo);
+			}
+
 			return true;
 		}
 	}
 
 	void GPUDevice::EndRenderFrame()
 	{
-		EndCommandBuffer(gpuCtx->commandBuffers[gpuCtx->frameInFlightIdx]);
+		EndCommandBuffer(gpuCtx->frameCommandBuffers[gpuCtx->frameInFlightIdx]);
 
 		/* Submit frame's command buffer */
 		const VkSemaphoreSubmitInfo waitSemaphoreInfo = {
@@ -792,7 +840,7 @@ namespace Turbo
 			.stageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT, // We are bitting at the end of the frame
 		};
 
-		CommandBufferContext* cmdContext = GetCmdCtx(gpuCtx->commandBuffers[gpuCtx->frameInFlightIdx].context);
+		CommandBufferContext* cmdContext = GetCmdCtx(gpuCtx->frameCommandBuffers[gpuCtx->frameInFlightIdx].context);
 		const VkCommandBufferSubmitInfo cmdSubmitInfo = {
 			.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO,
 			.commandBuffer = cmdContext->vkCmd,
@@ -813,7 +861,7 @@ namespace Turbo
 			.signalSemaphoreInfoCount = 1,
 			.pSignalSemaphoreInfos = &signalSemaphoreInfo,
 		};
-		vkCheck(vkQueueSubmit2(gpuCtx->vkGraphicsQueue, 1, &submitInfo, gpuCtx->vkFences[gpuCtx->frameInFlightIdx]));
+		vkCheck(vkQueueSubmit2(gpuCtx->vkGraphicsQueue, 1, &submitInfo, gpuCtx->vkFrameFences[gpuCtx->frameInFlightIdx]));
 
 		/* Present Image */
 		const VkPresentInfoKHR presentInfo = {
@@ -983,6 +1031,32 @@ namespace Turbo
 		Texture* texture = Access(gpuCtx->swapchainImages.First());
 
 		return {texture->width, texture->height};
+	}
+
+	CommandBuffer* GPUDevice::BeginImmediateSubmit() 
+	{
+		BeginCommandBuffer(gpuCtx->immediateCommandBuffer);
+		return &gpuCtx->immediateCommandBuffer;
+	}
+
+	void GPUDevice::EndImmediateSubmit() 
+	{
+		EndCommandBuffer(gpuCtx->immediateCommandBuffer);
+
+		CommandBufferContext* cmdContext = GetCmdCtx(gpuCtx->immediateCommandBuffer.context);
+		const VkCommandBufferSubmitInfo cmdSubmitInfo = {
+			.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO,
+			.commandBuffer = cmdContext->vkCmd,
+		};
+
+		const VkSubmitInfo2 submitInfo = {
+			.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2,
+			.commandBufferInfoCount = 1,
+			.pCommandBufferInfos = &cmdSubmitInfo,
+		};
+		vkCheck(vkQueueSubmit2(gpuCtx->vkGraphicsQueue, 1, &submitInfo, gpuCtx->vkImmediateFence));
+		vkCheck(vkWaitForFences(gpuCtx->vkDevice, 1, &gpuCtx->vkImmediateFence, VK_TRUE, Renderer::gpuTimeOut));
+		vkCheck(vkResetFences(gpuCtx->vkDevice, 1, &gpuCtx->vkImmediateFence));
 	}
 
 	THandle<Texture> GPUDevice::CreateTexture(const TextureDesc builder)
@@ -1359,7 +1433,7 @@ namespace Turbo
 			.colorAttachmentCount = builder.numColorAttachments,
 			.pColorAttachmentFormats = colorAttachmentFormats,
 			.depthAttachmentFormat = ToVkFormat(builder.depthStencilFormat),
-			.stencilAttachmentFormat = ToVkFormat(builder.depthStencilFormat),
+			.stencilAttachmentFormat = VK_FORMAT_UNDEFINED,
 		};
 		pipelineCI.pNext = &pipelineRenderingCI;
 
@@ -1446,8 +1520,14 @@ namespace Turbo
 		VkImageLayout dstLayout = FindLayout(newState, texture->format);
 
 		const bool bDepthStencil = HasDepthOrStencil(texture->format);
-		VkImageAspectFlags imageAspect
-			= bDepthStencil ? (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT) : VK_IMAGE_ASPECT_COLOR_BIT;
+		VkImageAspectFlags imageAspect = VK_IMAGE_ASPECT_COLOR_BIT;
+
+		if (bDepthStencil)
+		{
+			imageAspect = 0;
+			imageAspect |= HasDepth(texture->format) ? VK_IMAGE_ASPECT_DEPTH_BIT : 0;
+			imageAspect |= HasStencil(texture->format) ? VK_IMAGE_ASPECT_STENCIL_BIT : 0;
+		}
 
 		const VkImageMemoryBarrier2 imageBarrier = {
 			.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
@@ -1496,6 +1576,130 @@ namespace Turbo
 		);
 	}
 
+	void CommandBuffer::BeginRendering(const BeginRenderingInfo& info) 
+	{
+		DeviceContext* gpuContext = GetGpuCtx(gpu->context);
+
+		VkRenderingInfo renderingInfo = {
+			.sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
+			.layerCount = 1,
+			.colorAttachmentCount = info.numColorAttachments,
+		};
+
+		check(info.numColorAttachments <= Renderer::maxColorAttachments);
+
+		/* Init render area from attachment size */
+		if (info.numColorAttachments > 0)
+		{
+			Texture* texture = gpu->Access(info.colorAttachments[0].texture);
+			renderingInfo.renderArea = {.extent = ToVkExtent2D(texture->Size2D())};
+		}
+		else 
+		{
+			check(info.depthAttachment.texture);
+			Texture* texture = gpu->Access(info.depthAttachment.texture);
+			renderingInfo.renderArea = {.extent = ToVkExtent2D(texture->Size2D())};
+		}
+
+		/* Color attachments */
+		VkRenderingAttachmentInfo colorAttachmentInfos[Renderer::maxColorAttachments];
+		for (u32 i = 0; i < info.numColorAttachments; ++i)
+		{
+			const ColorAttachmentInfo& attachmentInfo = info.colorAttachments[i];
+			IntTexture* intAttachment = gpuContext->texturePool.GetInternal(attachmentInfo.texture);
+
+			colorAttachmentInfos[i] = {
+				.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+				.imageView = intAttachment->vkImageView,
+				.imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
+				.loadOp = ToVkAttachmentLoadOp(attachmentInfo.loadOp),
+				.storeOp = ToVkAttachmentStoreOp(attachmentInfo.storeOp),
+				.clearValue = {
+					.color = {
+						.float32 = {
+							attachmentInfo.clearValue.vec.x,
+							attachmentInfo.clearValue.vec.y,
+							attachmentInfo.clearValue.vec.z,
+							attachmentInfo.clearValue.vec.w,
+						},
+					},
+				},
+			};
+		}
+		renderingInfo.pColorAttachments = colorAttachmentInfos;
+
+		/* depth attachment */
+		VkRenderingAttachmentInfo depthAttachmentInfo;
+		if (info.depthAttachment.texture)
+		{
+			IntTexture* intAttachment = gpuContext->texturePool.GetInternal(info.depthAttachment.texture);
+
+			depthAttachmentInfo = {
+				.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+				.imageView = intAttachment->vkImageView,
+				.imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
+				.loadOp = ToVkAttachmentLoadOp(info.depthAttachment.loadOp),
+				.storeOp = ToVkAttachmentStoreOp(info.depthAttachment.storeOp),
+				.clearValue = {
+					.depthStencil = {
+						.depth = info.depthAttachment.clearDepthValue,
+						.stencil = info.depthAttachment.clearStencilValue,
+					},
+				},
+			};
+			renderingInfo.pDepthAttachment = &depthAttachmentInfo;
+		}
+	
+		vkCmdBeginRendering(cmdCtx->vkCmd, &renderingInfo);
+	}
+
+	void CommandBuffer::EndRendering() 
+	{
+		vkCmdEndRendering(cmdCtx->vkCmd);
+	}
+
+	void CommandBuffer::SetViewport(const Viewport& viewport) 
+	{
+		const VkViewport vkViewport = {
+			.x = (float)viewport.offset.x,
+			.y = (float)viewport.offset.y,
+			.width = (float)viewport.size.x,
+			.height = (float)viewport.size.y,
+			.minDepth = viewport.minDepth,
+			.maxDepth = viewport.maxDepth,
+		};
+		vkCmdSetViewport(cmdCtx->vkCmd, 0, 1, &vkViewport);
+	}
+
+	void CommandBuffer::SetScissor(const Scissors& scissors) 
+	{
+		const VkRect2D vkRect = {
+			.offset = {TruncToI32(scissors.offset.x), TruncToI32(scissors.offset.y)},
+			.extent = {scissors.size.x, scissors.size.y},
+		};
+		vkCmdSetScissor(cmdCtx->vkCmd, 0, 1, &vkRect);
+	}
+
+	void CommandBuffer::BindIndexBuffer(THandle<Buffer> buffer, EIndexType indexType, DeviceSize offset) 
+	{
+		const DeviceContext* gpuContext = GetGpuCtx(gpu->context);
+		const IntBuffer* intBuffer = gpuContext->bufferPool.GetInternal(buffer);
+
+		vkCmdBindIndexBuffer(cmdCtx->vkCmd, intBuffer->vkBuffer, offset, ToVkIndexType(indexType));
+	}
+
+	void CommandBuffer::DrawIndexed(const DrawIndexedInfo& drawIndexedInfo) 
+	{
+		vkCmdDrawIndexed(
+			cmdCtx->vkCmd,
+			drawIndexedInfo.indexCount,
+			drawIndexedInfo.instanceCount,
+			drawIndexedInfo.firstIndex,
+			drawIndexedInfo.vertexOffset,
+			drawIndexedInfo.firstInstance
+		);
+	}
+
 	void CommandBuffer::Dispatch(IVec3 groupCount) 
 	{
 		check(boundPipeline);
@@ -1511,8 +1715,8 @@ namespace Turbo
 		check(srcTexture && dstTexture);
 
 		// If user provide zero as src or dst rect, fill those parameters with texture sizes.
-		const IRect2 srcRect = IRect2(IVec2::Zero(), srcTexture->Size2D());
-		const IRect2 dstRect = IRect2(IVec2::Zero(), dstTexture->Size2D());
+		const URect2 srcRect = URect2(UVec2::Zero(), srcTexture->Size2D());
+		const URect2 dstRect = URect2(UVec2::Zero(), dstTexture->Size2D());
 
 		BlitTexture({
 			.srcHandle = srcHandle,
@@ -1548,10 +1752,10 @@ namespace Turbo
 			.srcSubresource = layers,
 			.dstSubresource = layers,
 		};
-		region.srcOffsets[0] = ToVkOffset3D(IVec3(info.srcRect.min, 0));
-		region.srcOffsets[1] = ToVkOffset3D(IVec3(info.srcRect.max, 1));
-		region.dstOffsets[0] = ToVkOffset3D(IVec3(info.dstRect.min, 0));
-		region.dstOffsets[1] = ToVkOffset3D(IVec3(info.dstRect.max, 1));
+		region.srcOffsets[0] = ToVkOffset3D(UVec3(info.srcRect.min, 0));
+		region.srcOffsets[1] = ToVkOffset3D(UVec3(info.srcRect.max, 1));
+		region.dstOffsets[0] = ToVkOffset3D(UVec3(info.dstRect.min, 0));
+		region.dstOffsets[1] = ToVkOffset3D(UVec3(info.dstRect.max, 1));
 
 		const VkBlitImageInfo2 blitImageInfo = {
 			.sType = VK_STRUCTURE_TYPE_BLIT_IMAGE_INFO_2,
@@ -1584,5 +1788,38 @@ namespace Turbo
 		};
 
 		vkCmdClearColorImage(cmdCtx->vkCmd, intTexture->vkImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clearColor, 1, &range);
+	}
+
+	void CommandBuffer::CopyBuffer(THandle<Buffer> dstBuffer, THandle<Buffer> srcBuffer) 
+	{
+		const Buffer* srcBufferPtr = gpu->Access(srcBuffer);
+		const Buffer* dstBufferPtr = gpu->Access(dstBuffer);
+		check(srcBufferPtr->size == dstBufferPtr->size);
+
+		CopyBuffer({.dstBuffer = dstBuffer, .srcBuffer = srcBuffer, .size = srcBufferPtr->size});
+	}
+
+	void CommandBuffer::CopyBuffer(const CopyBufferInfo& copyBufferInfo) 
+	{
+		const DeviceContext* gpuContext = GetGpuCtx(gpu->context);
+		const IntBuffer* intSrcBuffer = gpuContext->bufferPool.GetInternal(copyBufferInfo.srcBuffer);
+		const IntBuffer* intDstBuffer = gpuContext->bufferPool.GetInternal(copyBufferInfo.dstBuffer);
+
+		const VkBufferCopy2 bufferCopy = {
+			.sType = VK_STRUCTURE_TYPE_BUFFER_COPY_2,
+			.srcOffset = copyBufferInfo.srcOffset,
+			.dstOffset = copyBufferInfo.dstOffset,
+			.size = copyBufferInfo.size,
+		};
+
+		const VkCopyBufferInfo2 vkCopyBufferInfo = {
+			.sType = VK_STRUCTURE_TYPE_COPY_BUFFER_INFO_2,
+			.srcBuffer = intSrcBuffer->vkBuffer,
+			.dstBuffer = intDstBuffer->vkBuffer,
+			.regionCount = 1,
+			.pRegions = &bufferCopy,
+		};
+
+		vkCmdCopyBuffer2(cmdCtx->vkCmd, &vkCopyBufferInfo);
 	}
 } // namespace Turbo

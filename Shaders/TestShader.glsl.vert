@@ -1,0 +1,25 @@
+#version 460
+
+#extension GL_ARB_shading_language_include : enable
+
+#include "Common.glsl"
+
+layout(location = 0) out vec3 outColor;
+
+layout(buffer_reference, scalar) readonly buffer PositionBuffer { vec3 positions[]; };
+layout(buffer_reference, scalar) readonly buffer UVBuffer { vec2 uv[]; };
+
+layout(push_constant, scalar) uniform PushConstants 
+{
+   PositionBuffer positionBuffer; 
+   UVBuffer uvBuffer; 
+} pc;
+
+void main() 
+{
+   vec3 position = pc.positionBuffer.positions[gl_VertexIndex]; 
+   vec2 uv = pc.uvBuffer.uv[gl_VertexIndex]; 
+
+   gl_Position = vec4(position * 0.5f, 1.f);
+   outColor = vec3(uv, 0.f);
+}

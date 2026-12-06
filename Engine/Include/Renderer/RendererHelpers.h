@@ -26,7 +26,7 @@ namespace Turbo
 
 		constexpr static DeviceSize maxUniformBufferSize = 64 * TE_KIBI;
 
-		constexpr static u64 gpuTimeOut = 1 * TE_INV_NANO;
+		constexpr static u64 gpuTimeOut = 1 * TE_INV_NANO; // 1 second
 	}
 
 	// ##################################################################################
@@ -281,6 +281,25 @@ namespace Turbo
 		TriangleFan
 	};
 
+	enum struct ELoadOp : u8
+	{
+		Load,
+		Clear,
+		DontCare
+	};
+
+	enum struct EStoreOp : u8
+	{
+		Store,
+		DontCare
+	};
+
+	enum struct EIndexType : u8
+	{
+		u16,
+		u32
+	};
+
 	// ##################################################################################
 	//                                    Resources
 	// ##################################################################################
@@ -320,8 +339,8 @@ namespace Turbo
 		Name name = Name::None();
 
 		/* Helpers */
-		FORCEINLINE IVec3 Size() const { return IVec3(width, height, depth);}
-		FORCEINLINE IVec2 Size2D() const { return IVec2(width, height);}
+		FORCEINLINE UVec3 Size() const { return UVec3(width, height, depth);}
+		FORCEINLINE UVec2 Size2D() const { return UVec2(width, height);}
 	};
 
 	struct BufferDesc
@@ -330,6 +349,15 @@ namespace Turbo
 		DeviceSize size = 0;
 		u32 minAlignment = 0;
 		Name name = Name::None();
+
+		FORCEINLINE static BufferDesc CreateUploadDesc(DeviceSize size)
+		{
+			return {
+				.flags = EBufFlags::CreateMapped,
+				.size = size,
+				.name = Name("UploadBuffer"),
+			};
+		}
 	};
 
 	struct Buffer
@@ -406,9 +434,9 @@ namespace Turbo
 		EDepthStencilFlags depthStencilFlags = EDepthStencilFlags::None;
 
 		u8 numColorAttachments = 0;
-		BlendState blendStates[Renderer::maxColorAttachments];
 		EPixFormat colorAttachmentFormats[Renderer::maxColorAttachments];
 		EPixFormat depthStencilFormat = EPixFormat::Undefined;
+		BlendState blendStates[Renderer::maxColorAttachments];
 
 		u8 numShaderStages = 0;
 		ShaderStage shaderStates[(u8)EShaderStage::NumGraphics];
@@ -427,19 +455,12 @@ namespace Turbo
 	//                             Command buffer helpers
 	// ##################################################################################
 
-	struct TextureBarrierInfo
-	{
-		THandle<Texture> handle = {};
-		ETexState oldUsage = ETexState::Undefined;
-		ETexState newUsage = ETexState::Undefined;
-	};
-
 	struct BlitTextureInfo
 	{
 		THandle<Texture> srcHandle = {};
-		IRect2 srcRect = {};
+		URect2 srcRect = {};
 		THandle<Texture> dstHandle = {};
-		IRect2 dstRect = {};
+		URect2 dstRect = {};
 
 		EFilter filter = EFilter::Linear;
 	};
@@ -448,6 +469,66 @@ namespace Turbo
 	{
 		THandle<Texture> handle = {};
 		Color color = Color::Black();
+	};
+
+	struct CopyBufferInfo
+	{
+		THandle<Buffer> dstBuffer = {};
+		THandle<Buffer> srcBuffer = {};
+		DeviceSize dstOffset = 0;
+		DeviceSize srcOffset = 0;
+		DeviceSize size = 0;
+	};
+
+	struct ColorAttachmentInfo 
+	{
+		THandle<Texture> texture = {};
+		ELoadOp loadOp = ELoadOp::Load;
+		EStoreOp storeOp = EStoreOp::Store;
+		union {
+			Vec4 vec;
+			IVec4 ivec;
+			UVec4 uvec;
+		} clearValue = { . ivec = IVec4(0)};
+	};
+
+	struct DepthStencilAttachmentInfo 
+	{
+		THandle<Texture> texture = {};
+		ELoadOp loadOp = ELoadOp::Load;
+		EStoreOp storeOp = EStoreOp::Store;
+		float clearDepthValue = 1.f;
+		u32 clearStencilValue = 0;
+	};
+
+	struct BeginRenderingInfo
+	{
+		u32 numColorAttachments = 0;
+		ColorAttachmentInfo colorAttachments[Renderer::maxColorAttachments];
+		DepthStencilAttachmentInfo depthAttachment = {};
+	};
+
+	struct Viewport 
+	{
+		UVec2 size = UVec2::Zero();
+		UVec2 offset = UVec2::Zero();
+		float minDepth = 0.f;
+		float maxDepth = 1.f;
+	};
+
+	struct Scissors 
+	{
+		UVec2 size = UVec2::Zero();
+		UVec2 offset = UVec2::Zero();
+	};
+
+	struct DrawIndexedInfo 
+	{
+		u32 indexCount = 0;
+		u32 instanceCount = 1;
+		u32 firstIndex = 0;
+		u32 vertexOffset = 0;
+		u32 firstInstance = 0;
 	};
 
 	// ##################################################################################

@@ -25,6 +25,11 @@ namespace Turbo
 		return {.x = offset.x, .y = offset.y, .z = offset.z};
 	}
 
+	FORCEINLINE VkOffset3D ToVkOffset3D(const UVec3& offset)
+	{
+		return {.x = TruncToI32(offset.x), .y = TruncToI32(offset.y), .z = TruncToI32(offset.z)};
+	}
+
 	/* Enum to string */
 	LiteralString EnumToString(VkDebugUtilsMessageTypeFlagsEXT messageType);
 	StringView FlagsToString(Arena& arena, VkDebugUtilsMessageTypeFlagsEXT messageType);
@@ -240,6 +245,43 @@ namespace Turbo
 		}
 
 		return VK_FRONT_FACE_COUNTER_CLOCKWISE;
+	}
+
+	FORCEINLINE VkAttachmentLoadOp ToVkAttachmentLoadOp(ELoadOp loadOp)
+	{
+		switch (loadOp)
+		{
+		case ELoadOp::Load: return VK_ATTACHMENT_LOAD_OP_LOAD;
+		case ELoadOp::Clear: return VK_ATTACHMENT_LOAD_OP_CLEAR;
+		case ELoadOp::DontCare: return VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+		invalidDefaultCase;
+		}
+
+		return VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+	}
+
+	FORCEINLINE VkAttachmentStoreOp ToVkAttachmentStoreOp(EStoreOp storeOp)
+	{
+		switch (storeOp)
+		{
+		case EStoreOp::Store: return VK_ATTACHMENT_STORE_OP_STORE;
+		case EStoreOp::DontCare: return VK_ATTACHMENT_STORE_OP_DONT_CARE;
+		invalidDefaultCase;
+		}
+
+		return VK_ATTACHMENT_STORE_OP_DONT_CARE;
+	}
+
+	FORCEINLINE VkIndexType ToVkIndexType(EIndexType indexType)
+	{
+		switch (indexType)
+		{
+		case EIndexType::u16: return VK_INDEX_TYPE_UINT16;
+		case EIndexType::u32: return VK_INDEX_TYPE_UINT32;
+		invalidDefaultCase;
+		}
+
+		return VK_INDEX_TYPE_UINT32;
 	}
 
 	void FindStageAccess(EBufState state, VkPipelineStageFlagBits2& outStage, VkAccessFlagBits2& outAccess);

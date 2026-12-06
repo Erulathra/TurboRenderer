@@ -39,6 +39,10 @@ namespace Turbo
 		bool ShouldRecreateSwapchain();
 		UVec2 GetSurfaceSize();
 
+		/* Immediate submit */
+		CommandBuffer* BeginImmediateSubmit();
+		void EndImmediateSubmit();
+
 		/* Resource management */
 		THandle<Texture> CreateTexture(const TextureDesc builder);
 		THandle<Buffer> CreateBuffer(const BufferDesc builder);
@@ -65,12 +69,24 @@ namespace Turbo
 		void BufferBarrier(THandle<Buffer> handle, EBufState oldState, EBufState newState);
 		void TextureBarrier(THandle<Texture> handle, ETexState oldState, ETexState newState);
 
-		void BindPipeline(THandle<Pipeline> handle);
-		void PushConstants(ByteView data);
-		void Dispatch(IVec3 groupCount);
-
 		void BlitWholeTexture(THandle<Texture> srcHandle, THandle<Texture> dstHandle, EFilter filter = EFilter::Linear);
 		void BlitTexture(const BlitTextureInfo& info);
 		void ClearColorTexture(const ClearTextureInfo& info);
+
+		void CopyBuffer(THandle<Buffer> dstBuffer, THandle<Buffer> srcBuffer);
+		void CopyBuffer(const CopyBufferInfo& copyBufferInfo);
+
+		void BindPipeline(THandle<Pipeline> handle);
+		void PushConstants(ByteView data);
+
+		void BeginRendering(const BeginRenderingInfo& info);
+		void EndRendering();
+		void SetViewport(const Viewport& viewport);
+		void SetScissor(const Scissors& scissors);
+
+		void BindIndexBuffer(THandle<Buffer> buffer, EIndexType indexType, DeviceSize offset = 0);
+		void DrawIndexed(const DrawIndexedInfo& drawIndexedInfo);
+
+		void Dispatch(IVec3 groupCount);
 	};
 } // namespace Turbo

@@ -2,6 +2,7 @@
 #define COMMON_GLSL
 
 #extension GL_EXT_nonuniform_qualifier: enable
+#extension GL_EXT_buffer_reference: enable
 #extension GL_EXT_scalar_block_layout: enable
 
 /* Bindless rendering */

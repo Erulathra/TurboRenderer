@@ -101,6 +101,8 @@ namespace Turbo
 	//                                 Integer Truncation
 	// ##################################################################################
 
+	// TODO(SS): Invent better solution
+
 	template <typename SrcT>
 	u16 TruncToU16(SrcT x)
 	{
@@ -129,17 +131,26 @@ namespace Turbo
 		return (i16)(x);
 	}
 
-	template <typename SrcT>
-	i32 TruncToI32(SrcT x)
+	FORCEINLINE i32 TruncToI32(u32 x)
+	{
+		check(x <= I32_MAX);
+		return (i32)(x);
+	}
+
+	FORCEINLINE i32 TruncToI32(i64 x)
 	{
 		check(x >= I32_MIN && x <= I32_MAX);
 		return (i32)(x);
 	}
 
-	template <typename SrcT>
-	i64 TruncToI64(SrcT x)
+	FORCEINLINE i64 TruncToI64(i32 x)
 	{
-		check(x >= I64_MIN && x <= I64_MAX);
+		return (i64)(x);
+	}
+
+	FORCEINLINE i64 TruncToI64(u64 x)
+	{
+		check(x <= I64_MAX);
 		return (i64)(x);
 	}
 
