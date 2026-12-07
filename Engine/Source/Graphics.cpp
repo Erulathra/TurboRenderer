@@ -5,22 +5,22 @@
 namespace Turbo
 {
 	constexpr Vec3 rectPositions[] = {
-		Vec3( 1.f, -1.f, 0.f),
 		Vec3(-1.f, -1.f, 0.f),
-		Vec3(-1.f,  1.f, 0.f),
 		Vec3( 1.f,  1.f, 0.f),
+		Vec3(-1.f,  1.f, 0.f),
+		Vec3( 1.f, -1.f, 0.f),
 	};
 
 	constexpr Vec2 rectUV[] = {
+		Vec2(0.f, 1.f),
 		Vec2(1.f, 0.f),
 		Vec2(0.f, 0.f),
-		Vec2(0.f, 1.f),
 		Vec2(1.f, 1.f),
 	};
 
 	constexpr u16 rectIndices[] = {
 		0, 1, 2,
-		0, 2, 3,
+		0, 3, 1,
 	};
 
 	Graphics* Graphics::Create(Engine* engine) { return engine->persistentMemory.Allocate<Graphics>(); }

@@ -1662,9 +1662,9 @@ namespace Turbo
 	{
 		const VkViewport vkViewport = {
 			.x = (float)viewport.offset.x,
-			.y = (float)viewport.offset.y,
+			.y = (float)viewport.size.y - (float)viewport.offset.y,
 			.width = (float)viewport.size.x,
-			.height = (float)viewport.size.y,
+			.height = -(float)viewport.size.y, // flip
 			.minDepth = viewport.minDepth,
 			.maxDepth = viewport.maxDepth,
 		};
