@@ -979,8 +979,8 @@ namespace Turbo
 			*texture = {
 				.flags = ETexFlags::SwapChain,
 				.format = EPixFormat::BGRA8srgb,
-				.width = TruncToU16(swapchainExtent.width),
-				.height = TruncToU16(swapchainExtent.height),
+				.width = IntCast<u16>(swapchainExtent.width),
+				.height = IntCast<u16>(swapchainExtent.height),
 				.name = Name("SwapchainImage"),
 			};
 
@@ -1674,7 +1674,7 @@ namespace Turbo
 	void CommandBuffer::SetScissor(const Scissors& scissors) 
 	{
 		const VkRect2D vkRect = {
-			.offset = {TruncToI32(scissors.offset.x), TruncToI32(scissors.offset.y)},
+			.offset = {IntCast<i32>(scissors.offset.x), IntCast<i32>(scissors.offset.y)},
 			.extent = {scissors.size.x, scissors.size.y},
 		};
 		vkCmdSetScissor(cmdCtx->vkCmd, 0, 1, &vkRect);

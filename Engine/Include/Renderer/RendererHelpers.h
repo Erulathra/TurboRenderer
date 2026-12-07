@@ -321,7 +321,11 @@ namespace Turbo
 		inline static TextureDesc Create2D(UVec2 size, EPixFormat format, ETexFlags flags, Name name)
 		{
 			return {
-				.width = TruncToU16(size.x), .height = TruncToU16(size.y), .flags = flags, .format = format, .name = name
+				.width = IntCast<u16>(size.x),
+				.height = IntCast<u16>(size.y),
+				.flags = flags,
+				.format = format,
+				.name = name,
 			};
 		}
 	};

@@ -1,6 +1,8 @@
 #pragma once
 
 #include <math.h>
+#include <concepts>
+#include <utility>
 
 #include "DataStructures/Array.h"
 
@@ -101,57 +103,11 @@ namespace Turbo
 	//                                 Integer Truncation
 	// ##################################################################################
 
-	// TODO(SS): Invent better solution
-
-	template <typename SrcT>
-	u16 TruncToU16(SrcT x)
+	template<std::integral Dst, std::integral Src>
+	FORCEINLINE Dst IntCast(Src src)
 	{
-		check(x >= 0 && x <= U16_MAX);
-		return (u16)(x);
-	}
-
-	template <typename SrcT>
-	u32 TruncToU32(SrcT x)
-	{
-		check(x >= 0 && x <= U32_MAX);
-		return (u32)(x);
-	}
-
-	template <typename SrcT>
-	u64 TruncToU64(SrcT x)
-	{
-		check(x >= 0 && x <= U64_MAX);
-		return (u64)(x);
-	}
-
-	template <typename SrcT>
-	i16 TruncToI16(SrcT x)
-	{
-		check(x >= I16_MIN && x <= I16_MAX);
-		return (i16)(x);
-	}
-
-	FORCEINLINE i32 TruncToI32(u32 x)
-	{
-		check(x <= I32_MAX);
-		return (i32)(x);
-	}
-
-	FORCEINLINE i32 TruncToI32(i64 x)
-	{
-		check(x >= I32_MIN && x <= I32_MAX);
-		return (i32)(x);
-	}
-
-	FORCEINLINE i64 TruncToI64(i32 x)
-	{
-		return (i64)(x);
-	}
-
-	FORCEINLINE i64 TruncToI64(u64 x)
-	{
-		check(x <= I64_MAX);
-		return (i64)(x);
+		check(std::in_range<Dst>(src));
+		return (Dst)src;
 	}
 
 	// ##################################################################################

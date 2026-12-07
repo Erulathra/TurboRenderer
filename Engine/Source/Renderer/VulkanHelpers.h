@@ -12,7 +12,7 @@ namespace Turbo
 	/* Math types conversions */
 	FORCEINLINE VkExtent2D ToVkExtent2D(const IVec2& extent)
 	{
-		return {.width = TruncToU32(extent.x), .height = TruncToU32(extent.y)};
+		return {.width = IntCast<u32>(extent.x), .height = IntCast<u32>(extent.y)};
 	}
 
 	FORCEINLINE VkExtent2D ToVkExtent2D(const UVec2& extent)
@@ -27,7 +27,7 @@ namespace Turbo
 
 	FORCEINLINE VkOffset3D ToVkOffset3D(const UVec3& offset)
 	{
-		return {.x = TruncToI32(offset.x), .y = TruncToI32(offset.y), .z = TruncToI32(offset.z)};
+		return {.x = IntCast<i32>(offset.x), .y = IntCast<i32>(offset.y), .z = IntCast<i32>(offset.z)};
 	}
 
 	/* Enum to string */

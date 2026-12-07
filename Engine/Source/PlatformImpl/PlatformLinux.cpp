@@ -221,7 +221,7 @@ namespace Turbo
 		i32 x, y;
 		glfwGetFramebufferSize(linuxCtx->glfwWindow, &x, &y);
 
-		return {TruncToU32(x), TruncToU32(y)};
+		return {IntCast<u32>(x), IntCast<u32>(y)};
 	}
 
 	i32 GetVulkanSurface(PlatformContext* ctx, VkInstance vkInstance, VkSurfaceKHR& outVkSurface)
