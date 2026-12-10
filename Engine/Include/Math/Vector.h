@@ -69,6 +69,41 @@ namespace Turbo
 		constexpr TVec2 operator/(T rhs) const { return TVec2{x / rhs, y / rhs}; }
 		constexpr void operator/=(T rhs) { *this = *this / rhs; }
 
+		constexpr T operator[] (u32 index) const 
+		{
+			if (std::is_constant_evaluated())
+			{
+				switch (index) 
+				{
+				case 0: return x;
+				case 1: return y;
+				invalidDefaultCase;
+				}
+			}
+			else 
+			{
+				check(index < 2);
+				return (&x)[index];
+			}
+		}
+		constexpr T& operator[] (u32 index) 
+		{
+			if (std::is_constant_evaluated())
+			{
+				switch (index) 
+				{
+				case 0: return x;
+				case 1: return y;
+				invalidDefaultCase;
+				}
+			}
+			else 
+			{
+				check(index < 2);
+				return (&x)[index];
+			}
+		}
+
 		/* Static functions */
 		constexpr static T LengthSq(const TVec2& lhs) { return lhs.x * lhs.x + lhs.y * lhs.y; }
 		constexpr static T Length(const TVec2& lhs) { return Sqrt(LengthSq(lhs)); }
@@ -191,11 +226,47 @@ namespace Turbo
 		constexpr TVec3 operator/(T rhs) const { return TVec3{x / rhs, y / rhs, z / rhs}; }
 		constexpr void operator/=(T rhs) { *this = *this / rhs; }
 
+		constexpr T operator[] (u32 index) const 
+		{
+			if (std::is_constant_evaluated())
+			{
+				switch (index)
+				{
+				case 0: return x;
+				case 1: return y;
+				case 2: return z;
+				invalidDefaultCase;
+				}
+			}
+			else 
+			{
+				check(index < 3);
+				return (&x)[index];
+			}
+		}
+		constexpr T& operator[](u32 index)
+		{
+			if (std::is_constant_evaluated())
+			{
+				switch (index)
+				{
+				case 0: return x;
+				case 1: return y;
+				case 2: return z;
+				invalidDefaultCase;
+				}
+			}
+			else 
+			{
+				check(index < 3);
+				return (&x)[index];
+			}
+		}
+
 		/* Static functions */
 		constexpr static T LengthSq(const TVec3& lhs) { return lhs.x * lhs.x + lhs.y * lhs.y + lhs.z * lhs.z; }
 		constexpr static T Length(const TVec3& lhs) { return Sqrt(LengthSq(lhs)); }
 		constexpr static T Dot(const TVec3& lhs, const TVec3& rhs) { return lhs.x * rhs.x + lhs.y * rhs.y + lhs.z * rhs.z; }
-
 		constexpr static TVec3 Cross(const TVec3& lhs, const TVec3& rhs)
 		{
 			return {
@@ -342,9 +413,49 @@ namespace Turbo
 		constexpr TVec4 operator/(T rhs) const { return TVec4{x / rhs, y / rhs, z / rhs, w / rhs}; }
 		constexpr void operator/=(T rhs) { *this = *this / rhs; }
 
+		constexpr T operator[] (u32 index) const 
+		{
+			if (std::is_constant_evaluated())
+			{
+				switch (index)
+				{
+				case 0: return x;
+				case 1: return y;
+				case 2: return z;
+				case 3: return w;
+				invalidDefaultCase;
+				}
+			}
+			else
+			{
+				check(index < 4);
+				return (&x)[index];
+			}
+		}
+		constexpr T& operator[] (u32 index) 
+		{
+			if (std::is_constant_evaluated())
+			{
+				switch (index)
+				{
+				case 0: return x;
+				case 1: return y;
+				case 2: return z;
+				case 3: return w;
+				invalidDefaultCase;
+				}
+			}
+			else
+			{
+				check(index < 4);
+				return (&x)[index];
+			}
+		}
+
 		/* Static functions */
 		constexpr static T LengthSq(const TVec4& lhs) { return lhs.x * lhs.x + lhs.y * lhs.y + lhs.z * lhs.z + lhs.w * lhs.w; }
 		constexpr static T Length(const TVec4& lhs) { return Sqrt(LengthSq(lhs)); }
+		constexpr static T Dot(const TVec4& lhs, const TVec4& rhs) { return lhs.x * rhs.x + lhs.y * rhs.y + lhs.z * rhs.z + lhs.w * rhs.w; }
 
 		constexpr static TVec4 Normalize(const TVec4& lhs)
 		{

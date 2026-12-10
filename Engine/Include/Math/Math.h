@@ -99,6 +99,12 @@ namespace Turbo
 		return deg * (T)TE_RAD_TO_DEG;
 	}
 
+	template<typename T>
+	FORCEINLINE constexpr bool IsNearZero(T value, T epsilon = SMALL_NUMBER)
+	{
+		return Abs(value) < epsilon;
+	}
+
 	// ##################################################################################
 	//                                 Integer Truncation
 	// ##################################################################################

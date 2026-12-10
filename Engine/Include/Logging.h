@@ -4,6 +4,13 @@
 #include <stdio.h>
 #include <string.h>
 
+enum LogVerbosity : u8
+{
+	Log,
+	Warning,
+	Error
+};
+
 #define WITH_LOGS 1
 
 #if TURBO_DEVELOPMENT
@@ -19,13 +26,6 @@ namespace ANSIColor
 	inline const char* BoldRed    = "\x1B[1;31m";
 	inline const char* Reset      = "\x1B[0m";
 } // namespace ANSIColor
-
-enum LogVerbosity : u8
-{
-	Log,
-	Warning,
-	Error
-};
 
 inline LiteralString ToLogString(LogVerbosity verbosity)
 {
