@@ -83,7 +83,7 @@ namespace Turbo
 			else 
 			{
 				check(index < 2);
-				return (&x)[index];
+				return *((const T*)this + index);
 			}
 		}
 		constexpr T& operator[] (u32 index) 
@@ -100,7 +100,7 @@ namespace Turbo
 			else 
 			{
 				check(index < 2);
-				return (&x)[index];
+				return *((T*)this + index);
 			}
 		}
 
@@ -125,8 +125,8 @@ namespace Turbo
 		FORCEINLINE constexpr static TVec2 One()   { return TVec2{ 1.,  1.}; }
 		FORCEINLINE constexpr static TVec2 Zero()  { return TVec2{ 0.,  0.}; }
 
-		FORCEINLINE constexpr static TVec2 Up()    { return TVec2{ 0.,  1.}; }
-		FORCEINLINE constexpr static TVec2 Down()  { return TVec2{ 0., -1.}; }
+		FORCEINLINE constexpr static TVec2 Forward()    { return TVec2{ 0.,  1.}; }
+		FORCEINLINE constexpr static TVec2 Back()  { return TVec2{ 0., -1.}; }
 		FORCEINLINE constexpr static TVec2 Right() { return TVec2{ 1.,  0.}; }
 		FORCEINLINE constexpr static TVec2 Left()  { return TVec2{-1.,  0.}; }
 	};
@@ -241,7 +241,7 @@ namespace Turbo
 			else 
 			{
 				check(index < 3);
-				return (&x)[index];
+				return *((const T*)this + index);
 			}
 		}
 		constexpr T& operator[](u32 index)
@@ -259,7 +259,7 @@ namespace Turbo
 			else 
 			{
 				check(index < 3);
-				return (&x)[index];
+				return *((T*)this + index);
 			}
 		}
 
@@ -291,12 +291,12 @@ namespace Turbo
 		FORCEINLINE constexpr static TVec3 One()     { return TVec3{ 1.,  1.,  1.}; }
 		FORCEINLINE constexpr static TVec3 Zero()    { return TVec3{ 0.,  0.,  0.}; }
 
-		FORCEINLINE constexpr static TVec3 Up()      { return TVec3{ 0.,  1.,  0.}; }
-		FORCEINLINE constexpr static TVec3 Down()    { return TVec3{ 0., -1.,  0.}; }
+		FORCEINLINE constexpr static TVec3 Up()      { return TVec3{ 0.,  0.,  1.}; }
+		FORCEINLINE constexpr static TVec3 Down()    { return TVec3{ 0.,  0., -1.}; }
 		FORCEINLINE constexpr static TVec3 Right()   { return TVec3{ 1.,  0.,  0.}; }
 		FORCEINLINE constexpr static TVec3 Left()    { return TVec3{-1.,  0.,  0.}; }
-		FORCEINLINE constexpr static TVec3 Forward() { return TVec3{ 0.,  0.,  1.}; }
-		FORCEINLINE constexpr static TVec3 Back()    { return TVec3{ 0.,  0., -1.}; }
+		FORCEINLINE constexpr static TVec3 Forward() { return TVec3{ 0.,  1.,  0.}; }
+		FORCEINLINE constexpr static TVec3 Back()    { return TVec3{ 0., -1.,  0.}; }
 	};
 
 	/* Additional operators */
@@ -429,7 +429,7 @@ namespace Turbo
 			else
 			{
 				check(index < 4);
-				return (&x)[index];
+				return *((const T*)this + index);
 			}
 		}
 		constexpr T& operator[] (u32 index) 
@@ -448,7 +448,7 @@ namespace Turbo
 			else
 			{
 				check(index < 4);
-				return (&x)[index];
+				return *((T*)this + index);
 			}
 		}
 

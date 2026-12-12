@@ -2,11 +2,12 @@
 
 #include "Math/Math.h"
 #include "Math/Vector.h"
+#include "Math/Quaternion.h"
 
 namespace Turbo
 {
 	template <typename T>
-	struct TMat4
+	struct alignas(16) TMat4
 	{
 		/* Data */
 		TVec4<T> x;
@@ -16,10 +17,7 @@ namespace Turbo
 
 		/* ctors */
 		explicit constexpr TMat4(T val)
-			 : x(val, 0, 0, 0)
-			 , y(0, val, 0, 0)
-			 , z(0, 0, val, 0)
-			 , w(0, 0, 0, val)
+			 : x(val, 0, 0, 0) , y(0, val, 0, 0) , z(0, 0, val, 0) , w(0, 0, 0, val)
 		{
 		}
 
@@ -29,19 +27,13 @@ namespace Turbo
 		}
 
 		constexpr TMat4(const TVec4<T>& inX, const TVec4<T>& inY, const TVec4<T>& inZ, const TVec4<T>& inW)
-			 : x(inX)
-			 , y(inY)
-			 , z(inZ)
-			 , w(inW)
+			 : x(inX) , y(inY) , z(inZ) , w(inW)
 		{
 		}
 
 		template <typename OtherT>
 		constexpr explicit TMat4(const TMat4<OtherT>& rhs)
-			 : x(rhs.x)
-			 , y(rhs.y)
-			 , z(rhs.z)
-			 , w(rhs.w)
+			 : x(rhs.x) , y(rhs.y) , z(rhs.z) , w(rhs.w)
 		{
 		}
 
@@ -76,7 +68,7 @@ namespace Turbo
 				{
 					for (u32 k = 0; k < 4; ++k)
 					{
-						result[i][j] += (*this)[i][k] * rhs[k][j];
+						result[i][j] += (*this)[k][j] * rhs[i][k];
 					}
 				}
 			}
@@ -107,7 +99,7 @@ namespace Turbo
 			else 
 			{
 				check(index < 4);
-				return (&x)[index];
+				return *((const TVec4<T>*)this + index);
 			}
 		}
 		constexpr TVec4<T>& operator[](u32 index) 
@@ -126,7 +118,7 @@ namespace Turbo
 			else 
 			{
 				check(index < 4);
-				return (&x)[index];
+				return *((TVec4<T>*)this + index);
 			}
 		}
 
@@ -134,9 +126,14 @@ namespace Turbo
 		constexpr TVec4<T> TransformVector(const TVec4<T>& vector) const
 		{
 			TVec4<T> result = {};
-			for (u32 i = 0; i < 4; ++i)
+			const TMat4& self = *this;
+			
+			for (u32 j = 0; j < 4; ++j)
 			{
-				result[i] = TVec4<T>::Dot(vector, (*this)[i]);
+				for (u32 i = 0; i < 4; ++i)
+				{
+					result[i] += self[j][i] * vector[j];
+				}
 			}
 
 			return result;
@@ -149,7 +146,10 @@ namespace Turbo
 
 		constexpr TVec3<T> TransformPosition(const TVec3<T>& vector) const
 		{
-			return TVec3<T>(TransformVector(TVec4<T>(vector, 1.f)));
+			const TVec4 transformedVector = TransformVector(TVec4<T>(vector, 1.f));
+			check(transformedVector.w > SMALL_NUMBER);
+
+			return TVec3<T>(transformedVector) / transformedVector.w;
 		}
 
 		constexpr TMat4 Transpose() const
@@ -233,6 +233,80 @@ namespace Turbo
 				result[3][2] = (-self[3][0] * s3 + self[3][1] * s1 - self[3][2] * s0) * invDet;
 				result[3][3] = ( self[2][0] * s3 - self[2][1] * s1 + self[2][2] * s0) * invDet;
 			}
+
+			return result;
+		}
+
+		/* Static functions */
+		constexpr static TMat4 Translation(const TVec3<T>& translation)
+		{
+			TMat4<T> result(1);
+			result[3] = TVec4<T>(translation, 1);
+
+			return result;
+		}
+
+		constexpr static TMat4 Rotation(const TQuat<T>& q)
+		{
+			check(TQuat<T>::IsNormalized(q));
+
+			TMat4<T> result(1);
+
+			const T x = q.v.x;
+			const T y = q.v.y;
+			const T z = q.v.z;
+			const T w = q.w;
+
+			const T twoXSq = 2 * x * x;
+			const T twoYSq = 2 * y * y;
+			const T twoZSq = 2 * z * z;
+
+			result[0] = {1 - twoYSq - twoZSq, 2 * x * y + 2 * w * z, 2 * x * z - 2 * w * y, 0};
+			result[1] = {2 * x * y - 2 * w * z, 1 - twoXSq - twoZSq, 2 * y * z + 2 * w * x, 0};
+			result[2] = {2 * x * z + 2 * w * y, 2 * y * z - 2 * w * x, 1 - twoXSq - twoYSq, 0};
+
+			return result;
+		}
+
+		constexpr static TMat4 Scale(const TVec3<T>& scale)
+		{
+			TMat4<T> result(1);
+			result[0][0] = scale.x;
+			result[1][1] = scale.y;
+			result[2][2] = scale.z;
+
+			return result;
+		}	
+		
+		constexpr static TMat4 Perspective(T near, T far, T fov, T aspectRatio)
+		{
+			check(near > VERY_SMALL_NUMBER && far > near && aspectRatio > VERY_SMALL_NUMBER);
+			check(fov > VERY_SMALL_NUMBER && fov < (TE_PI - VERY_SMALL_NUMBER));
+
+			TMat4<T> result(0);
+			const T tanHalfFov = Tan(fov / (T)2);
+
+			result[0][0] = 1 / (aspectRatio * tanHalfFov);
+			result[1][2] = far / (far - near);
+			result[1][3] = 1;
+			result[2][1] = 1 / tanHalfFov;
+			result[3][2] = -(far * near) / (far - near);
+
+			return result;
+		}	
+
+		constexpr static TMat4 Ortho(T near, T far, T width, T aspectRatio)
+		{
+			check(far > near && width > VERY_SMALL_NUMBER && aspectRatio > VERY_SMALL_NUMBER);
+
+			TMat4<T> result(0);
+			const T height = width / aspectRatio;
+
+			result[0][0] = 2 / width;
+			result[1][2] = 1 / (far - near);
+			result[2][1] = 2 / height;
+			result[3][2] = -near / (far - near);
+			result[3][3] = 1;
 
 			return result;
 		}

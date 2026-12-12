@@ -75,6 +75,12 @@ namespace Turbo
 	}
 
 	template <typename T>
+	FORCEINLINE constexpr T Tan(T x)
+	{
+		return tan(x);
+	}
+
+	template <typename T>
 	FORCEINLINE void SinCos(T x, T& outSin, T& outCos)
 	{
 		// Use sin and cos
