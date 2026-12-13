@@ -501,7 +501,7 @@ namespace Turbo
 		THandle<Texture> texture = {};
 		ELoadOp loadOp = ELoadOp::Load;
 		EStoreOp storeOp = EStoreOp::Store;
-		float clearDepthValue = 1.f;
+		fp32 clearDepthValue = 1.f;
 		u32 clearStencilValue = 0;
 	};
 
@@ -516,8 +516,8 @@ namespace Turbo
 	{
 		UVec2 size = UVec2::Zero();
 		UVec2 offset = UVec2::Zero();
-		float minDepth = 0.f;
-		float maxDepth = 1.f;
+		fp32 minDepth = 0.f;
+		fp32 maxDepth = 1.f;
 	};
 
 	struct Scissors 

@@ -483,7 +483,7 @@ namespace Turbo
 				VK_KHR_SHADER_RELAXED_EXTENDED_INSTRUCTION_EXTENSION_NAME,
 			};
 
-			const float queuePriorities[] = {1.f};
+			const fp32 queuePriorities[] = {1.f};
 			const VkDeviceQueueCreateInfo queueCI = {
 				.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
 				.queueFamilyIndex = gpuCtx->graphicsQueueFamily,
@@ -1661,10 +1661,10 @@ namespace Turbo
 	void CommandBuffer::SetViewport(const Viewport& viewport) 
 	{
 		const VkViewport vkViewport = {
-			.x = (float)viewport.offset.x,
-			.y = (float)viewport.size.y - (float)viewport.offset.y,
-			.width = (float)viewport.size.x,
-			.height = -(float)viewport.size.y, // flip
+			.x = (fp32)viewport.offset.x,
+			.y = (fp32)viewport.size.y - (fp32)viewport.offset.y,
+			.width = (fp32)viewport.size.x,
+			.height = -(fp32)viewport.size.y, // flip
 			.minDepth = viewport.minDepth,
 			.maxDepth = viewport.maxDepth,
 		};

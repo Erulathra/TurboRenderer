@@ -54,6 +54,7 @@ namespace Turbo
 
 	FORCEINLINE u64 AlignSize(u64 value, u64 alignment)
 	{
+		check(IsPowerOfTwo(alignment));
 		return (value + alignment - 1) & ~(alignment - 1);
 	}
 

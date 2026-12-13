@@ -326,6 +326,6 @@ namespace Turbo
 
 	/* Typedefs */
 
-	using Mat4 = TMat4<float>;
-	using DMat4 = TMat4<double>;
+	using Mat4 = TMat4<fp32>;
+	using DMat4 = TMat4<fp64>;
 } // namespace Turbo

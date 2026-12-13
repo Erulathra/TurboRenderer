@@ -1,8 +1,6 @@
 #pragma once
 
 #include <math.h>
-#include <concepts>
-#include <utility>
 
 #include "DataStructures/Array.h"
 
@@ -88,7 +86,7 @@ namespace Turbo
 	}
 
 	template<>
-	inline void SinCos<float>(float x, float& outSin, float& outCos)
+	inline void SinCos<fp32>(fp32 x, fp32& outSin, fp32& outCos)
 	{
 		sincosf(x, &outSin, &outCos);
 	}
@@ -111,14 +109,20 @@ namespace Turbo
 		return Abs(value) < epsilon;
 	}
 
+	template<UIntT T>
+	FORCEINLINE constexpr bool IsPowerOfTwo(T value)
+	{
+		return value && !(value & (value - (T)1));
+	}
+
 	// ##################################################################################
 	//                                 Integer Truncation
 	// ##################################################################################
 
-	template<std::integral Dst, std::integral Src>
+	template<IntT Dst, IntT Src>
 	FORCEINLINE Dst IntCast(Src src)
 	{
-		check(std::in_range<Dst>(src));
+		check(InTypeRange<Dst>(src));
 		return (Dst)src;
 	}
 

@@ -146,8 +146,8 @@ namespace Turbo
 	/* Typedefs */
 	using IVec2 = TVec2<i32>;
 	using UVec2 = TVec2<u32>;
-	using Vec2  = TVec2<float>;
-	using DVec2 = TVec2<double>;
+	using Vec2  = TVec2<fp32>;
+	using DVec2 = TVec2<fp64>;
 
 	// ##################################################################################
 	//                                       TVec3
@@ -314,8 +314,8 @@ namespace Turbo
 	/* Typedefs */
 	using IVec3 = TVec3<i32>;
 	using UVec3 = TVec3<u32>;
-	using Vec3  = TVec3<float>;
-	using DVec3 = TVec3<double>;
+	using Vec3  = TVec3<fp32>;
+	using DVec3 = TVec3<fp64>;
 
 	/* Additional functions */
 	FORCEINLINE constexpr IVec3 DivideAndRoundUp(const IVec3& Lhs, const IVec3& Rhs)
@@ -329,7 +329,7 @@ namespace Turbo
 	// ##################################################################################
 
 	template <typename T>
-	struct TVec4
+	struct alignas(16) TVec4
 	{
 		/* Data */
 		T x;
@@ -488,8 +488,8 @@ namespace Turbo
 	/* Typedefs */
 	using IVec4 = TVec4<i32>;
 	using UVec4 = TVec4<u32>;
-	using Vec4  = TVec4<float>;
-	using DVec4 = TVec4<double>;
+	using Vec4  = TVec4<fp32>;
+	using DVec4 = TVec4<fp64>;
 
 	// ##################################################################################
 	//                                  LinearColor
@@ -500,7 +500,7 @@ namespace Turbo
 		Vec4 rgba;
 
 		/* Ctors */
-		constexpr Color(float r, float g, float b, float a)
+		constexpr Color(fp32 r, fp32 g, fp32 b, fp32 a)
 			: rgba(r, g, b, a)
 		{}
 

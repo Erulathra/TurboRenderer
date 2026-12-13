@@ -94,8 +94,8 @@ namespace Turbo
 	};
 
 	/* Typedefs */
-	using Quat = TQuat<float>;
-	using DQuat = TQuat<double>;
+	using Quat = TQuat<fp32>;
+	using DQuat = TQuat<fp64>;
 } // namespace Turbo
 
 #undef INLINE_MULTIPLICATION

@@ -28,6 +28,6 @@ namespace Turbo
 
 	using IRect2 = TRect2<i32>;
 	using URect2 = TRect2<u32>;
-	using Rect2 = TRect2<float>;
-	using DRect2 = TRect2<double>;
+	using Rect2 = TRect2<fp32>;
+	using DRect2 = TRect2<fp64>;
 } // namespace Turbo

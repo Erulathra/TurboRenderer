@@ -1,5 +1,7 @@
 #include <type_traits>
 
+#include "Templates.h"
+
 #include "PlatformMacros.h"
 #include "TypeDefs.h"
 #include "CoreMacros.h"
