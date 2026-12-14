@@ -2,6 +2,7 @@
 
 #include "DataStructures/Arena.h"
 #include "DataStructures/Array.h"
+#include "DataStructures/Hash.h"
 
 #define SV_FMT "%.*s"
 #define SV_ARG(sv) static_cast<i32>((sv).size), (sv).start
@@ -29,7 +30,6 @@ namespace Turbo
 
 		static Name None();
 	};
-
 
 	namespace String
 	{
@@ -114,4 +114,11 @@ namespace Turbo
 			return {(u8*)sv.start, sv.size};
 		}
 	}
+
+	template <>
+	FORCEINLINE u64 Hash(const StringView& sv) { return FNVHash(String::ToByteView(sv)); }
+
+	template <>
+	FORCEINLINE u64 Hash(const Name& name) { return Hash<u64>(name.id); }
+
 } // namespace Turbo

@@ -1,5 +1,6 @@
 #include "Engine.h"
 
+#include "DataStructures/HashMap.h"
 #include "Graphics.h"
 #include "Renderer/Renderer.h"
 

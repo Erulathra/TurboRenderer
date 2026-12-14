@@ -36,6 +36,8 @@ namespace Turbo
 			}
 		}
 
+		void Clear() { MemZero(data, NumWords() * sizeof(u32)); }
+
 		template <typename FuncType>
 		void IterateOverEnabledBits(const FuncType& func) const
 		{
