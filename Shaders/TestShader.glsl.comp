@@ -15,15 +15,15 @@ DECLARE_TEXTURE_UAV(image2D, rgba8, sdrTextures);
 layout(local_size_x = 8, local_size_y = 8) in;
 void main()
 {
-   ivec2 texCoord = ivec2(gl_GlobalInvocationID);
+	ivec2 texCoord = ivec2(gl_GlobalInvocationID);
 
-   if (any(greaterThanEqual(texCoord, pc.outTextureSize)))
-   {
-      return;
-   }
+	if (any(greaterThanEqual(texCoord, pc.outTextureSize)))
+	{
+		return;
+	}
 
-   vec2 uv = (vec2(texCoord) + 0.5f) / vec2(pc.outTextureSize);
-   vec4 color = vec4(uv, 0.f, 1.f);
+	vec2 uv = (vec2(texCoord) + 0.5f) / vec2(pc.outTextureSize);
+	vec4 color = vec4(uv, 0.f, 1.f);
 
-   imageStore(sdrTextures[pc.outTextureId], texCoord, color);
+	imageStore(sdrTextures[pc.outTextureId], texCoord, color);
 }

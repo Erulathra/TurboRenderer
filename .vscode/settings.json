@@ -1,17 +1,26 @@
 {
-   "cmake.useCMakePresets": "always",
+	"cmake.useCMakePresets": "always",
+	
+	/* intendation settings */
+	"editor.detectIndentation": false,
+	"editor.insertSpaces": false,
+	"editor.tabSize": 3,
 
-   "cSpell.words": [
-      "Blit",
-      "blitting",
-      "GLSL",
-      "glslang",
-      "ifndef",
-      "ivec",
-      "spir",
-      "spirv",
-      "swapchain",
-      "verifyf",
-      "VOLK"
-   ]
+	"[shellscript]": {"editor.insertSpaces": true, "editor.tabSize": 3},
+	"[markdown]":    {"editor.insertSpaces": true, "editor.tabSize": 2},
+
+	/* spell checker */
+	"cSpell.words": [
+		"Blit",
+		"blitting",
+		"GLSL",
+		"glslang",
+		"ifndef",
+		"ivec",
+		"spir",
+		"spirv",
+		"swapchain",
+		"verifyf",
+		"VOLK"
+	]
 }

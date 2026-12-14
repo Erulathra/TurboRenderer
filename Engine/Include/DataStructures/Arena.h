@@ -15,18 +15,18 @@ namespace Turbo
 		{
 			check(data && size > 0);
 
-    		allocation = data;
+			allocation = data;
 
-    		tip = (u8*)allocation + size;
-    		top = (u8*)allocation;
-         initialized = true;
+			tip = (u8*)allocation + size;
+			top = (u8*)allocation;
+			initialized = true;
 		}
 
 		static Arena Create(void* data, u64 size)
 		{
-		   Arena arena;
+			Arena arena;
 			arena.Init(data, size);
-		   return arena;
+			return arena;
 		}
 
 		u64 Size() const { return (u8*)tip - (u8*)Align16(top); }
@@ -35,7 +35,7 @@ namespace Turbo
 		T* Allocate()
 		{
 			static_assert(16 % alignof(T) == 0);
-		   return (T*)Allocate(sizeof(T));
+			return (T*)Allocate(sizeof(T));
 		}
 
 		void* Allocate(u64 size)
