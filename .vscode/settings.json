@@ -1,5 +1,6 @@
 {
 	"cmake.useCMakePresets": "always",
+	"cmake.buildArgs": ["--parallel"],
 	
 	/* intendation settings */
 	"editor.detectIndentation": false,
