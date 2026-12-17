@@ -37,21 +37,21 @@ namespace Turbo
 	{
 		checkf(gNameDB, "Woops, you are trying to access NameDB before it's initialization.");
 
-		stringView = stringView.TrimNul();
+		stringView.TrimNul();
 		checkf(stringView.size > 0, "We don't support empty names.");
 
 		const u64 hash = FNVHash(stringView.ToByteView());
 		u64 id = hash % NameDB::nameSlots;
 
 		StringView slotWithoutNul = gNameDB->slots[id];
-		slotWithoutNul = slotWithoutNul.TrimNul();
+		slotWithoutNul.TrimNul();
 
 		u64 probeCount = 0;
 		while (slotWithoutNul.size != 0 && StringView::Compare(stringView, slotWithoutNul) == false)
 		{
 			id = (id + 1) % NameDB::nameSlots;
 			slotWithoutNul = gNameDB->slots[id];
-			slotWithoutNul = slotWithoutNul.TrimNul();
+			slotWithoutNul.TrimNul();
 
 			++probeCount;
 			verifyf(probeCount < 1024, "The name hashmap is too crowded. Try to increase it's size");
@@ -62,7 +62,7 @@ namespace Turbo
 		/* New entry */
 		if (slot->size == 0)
 		{
-			slot->start = gNameDB->characterArena.Top();
+			slot->data = gNameDB->characterArena.Top();
 			slot->size = stringView.size;
 
 			gNameDB->characterArena.AppendString(stringView);
@@ -77,7 +77,7 @@ namespace Turbo
 	Name::Name(CString cstr)
 	{
 		id = FindOrAddName(StringView::Create(cstr));
-		stringLookUp = gNameDB->slots[id].start;
+		stringLookUp = gNameDB->slots[id].data;
 	}
 
 	Name Name::None()

@@ -5,9 +5,9 @@
 #include "DataStructures/Hash.h"
 
 #define SV_FMT "%.*s"
-#define SV_ARG(sv) static_cast<i32>((sv).size), (sv).start
+#define SV_ARG(sv) static_cast<i32>((sv).size), (sv).data
 #define stringLen(LiteralString) arrayLen(LiteralString)
-#define LiteralStringView(LiteralString) StringView{.start = (LiteralString), .size = stringLen(LiteralString) - 1}
+#define LiteralStringView(LiteralString) StringView{.data = (LiteralString), .size = stringLen(LiteralString) - 1}
 
 #define MakeStringBuilder(NAME, SIZE) StringBuilder NAME; u8 _##NAME##Data[(SIZE)]; NAME.Init(_##NAME##Data, (SIZE))
 
@@ -16,43 +16,74 @@ namespace Turbo
 	struct StringView
 	{
 		/* data */
-		const char* start = nullptr;
+		const char* data = nullptr;
 		u64 size = 0;
 
 		/* Creation methods */
-		FORCEINLINE static StringView Create(CString string) { return {.start = string, .size = strlen(string)}; }
+		FORCEINLINE static StringView Create(CString string) { return {.data = string, .size = strlen(string)}; }
 
 		/* API */
-		StringView ChopRight(u64 numCharacters)
+		void ChopRight(u64 numCharacters)
 		{
 			check(size >= numCharacters);
-			return {start, size - numCharacters};
+			size -= numCharacters;
 		}
 
-		StringView ChopLeft(u64 numCharacters)
+		void ChopLeft(u64 numCharacters)
 		{
 			check(size >= numCharacters);
-			return {start + numCharacters, size - numCharacters};
+			data += numCharacters;
+			size -= numCharacters;
 		}
 
-		StringView TrimNul()
+		template<typename Func>
+		StringView ChopByPredicate(Func&& predicate)
 		{
-			if (size > 0 && start[size - 1] == 0)
+			u64 i = 0;
+			while (i < size && Invoke(predicate, data[i]) == false)
 			{
-				return ChopRight(1);
+				++i;
 			}
 
-			return {start, size};
+			StringView result = *this;
+			if (i < size)
+			{
+				result.size = i;
+				ChopLeft(i);
+
+				return result;
+			}
+
+			ChopLeft(size);
+			return result;
+		}
+
+		StringView ChopByDelimiter(char delimiter)
+		{
+			return ChopByPredicate(
+				[delimiter](char c)
+				{
+					return c == delimiter;
+				}
+			);
+		}
+
+		void TrimNul()
+		{
+			if (size > 0 && data[size - 1] == 0)
+			{
+				ChopRight(1);
+			}
 		}
 
 		ByteView ToByteView() const
 		{
-			return {(u8*)start, size};
+			return {(u8*)data, size};
 		}
 
 		static bool Compare(const StringView& lhs, const StringView& rhs)
 		{
-			return lhs.size == rhs.size && (lhs.size == 0 || strncmp(lhs.start, rhs.start, lhs.size) == 0);
+			return lhs.size == rhs.size && (lhs.size == 0 || strncmp(lhs.data, rhs.data, lhs.size) == 0);
 		}
 	};
 
@@ -93,9 +124,9 @@ namespace Turbo
 
 		void AppendString(StringView src)
 		{
-			check(size + src.size < capacity);
+			check(size + src.size <= capacity);
 
-			Memcpy(&data[size], src.start, src.size);
+			Memcpy(&data[size], src.data, src.size);
 			size += src.size;
 		}
 
@@ -121,7 +152,7 @@ namespace Turbo
 		{
 			check(offset <= size);
 			return StringView{
-				.start = data + offset,
+				.data = data + offset,
 				.size = size - offset,
 			};
 		}
