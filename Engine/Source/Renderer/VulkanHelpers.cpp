@@ -20,10 +20,9 @@ namespace Turbo
 		return "Invalid";
 	}
 
-	StringView FlagsToString(Arena& arena, VkDebugUtilsMessageTypeFlagsEXT messageType)
+	void FlagsToString(StringBuilder& builder, VkDebugUtilsMessageTypeFlagsEXT messageType)
 	{
 		u32 flags = messageType;
-		StringView result = String::BeginString(arena);
 
 		if (messageType != 0)
 		{
@@ -35,14 +34,12 @@ namespace Turbo
 				flags &= ~flagValue;
 
 				LiteralString FlagName = EnumToString((VkDebugUtilsMessageTypeFlagsEXT)flagValue);
-				String::AppendString(arena, result, String::MakeStringView(FlagName));
-				String::AppendString(arena, result, LiteralStringView("|"));
+				builder.AppendString(FlagName);
+				builder.AppendChar('|');
 			}
 
-			String::ChopRight(result, 1);
+			builder.ChopRight(1);
 		}
-
-		return result;
 	}
 
 	VkImageLayout FindLayout(ETexState state, EPixFormat format)

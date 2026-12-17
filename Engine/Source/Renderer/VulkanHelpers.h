@@ -5,7 +5,6 @@
 #include "Renderer/RendererHelpers.h"
 
 #include "String.h"
-#include "DataStructures/Arena.h"
 
 namespace Turbo
 {
@@ -32,7 +31,7 @@ namespace Turbo
 
 	/* Enum to string */
 	LiteralString EnumToString(VkDebugUtilsMessageTypeFlagsEXT messageType);
-	StringView FlagsToString(Arena& arena, VkDebugUtilsMessageTypeFlagsEXT messageType);
+	void FlagsToString(StringBuilder& builder, VkDebugUtilsMessageTypeFlagsEXT messageType);
 
 	/* Enum conversions */
 	FORCEINLINE VkBool32 ToVkBool(bool bValue) { return static_cast<VkBool32>(bValue); }

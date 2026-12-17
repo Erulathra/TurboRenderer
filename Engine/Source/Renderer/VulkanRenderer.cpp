@@ -155,8 +155,9 @@ namespace Turbo
 		void* userData
 	)
 	{
-		MakeStaticArena(stringArena, 1024);
-		StringView typeString = FlagsToString(stringArena, type);
+		MakeStringBuilder(stringBuilder, 1024);
+		FlagsToString(stringBuilder, type);
+		const StringView typeString = stringBuilder.Build(0);
 
 		switch (severity)
 		{
@@ -287,17 +288,16 @@ namespace Turbo
 	VkShaderModuleCreateInfo* LoadShader(Arena& arena, Name path)
 	{
 		/* Make string path */
-		MakeStaticArena(pathArena, 1024);
-		StringView shaderPath = String::BeginString(pathArena);
-		String::AppendString(pathArena, shaderPath, shaderBasePath);
-		String::AppendChar(pathArena, shaderPath, '/');
-		String::AppendString(pathArena, shaderPath, String::MakeStringView(path.stringLookUp));
-		String::AppendString(pathArena, shaderPath, shaderSuffix);
-		String::AppendNul(pathArena, shaderPath);
+		MakeStringBuilder(pathBuilder, 1024);
+		pathBuilder.AppendString(shaderBasePath);
+		pathBuilder.AppendChar('/');
+		pathBuilder.AppendString(path.stringLookUp);
+		pathBuilder.AppendString(shaderSuffix);
+		pathBuilder.AppendNul();
 
 		/* Load compiled binary */
 		ByteView loadedFile = {};
-		check(LoadWholeFile(shaderPath.start, arena, loadedFile));
+		check(LoadWholeFile(pathBuilder.CStr(), arena, loadedFile));
 
 		/* Create shader module */
 		VkShaderModuleCreateInfo* shaderModuleCI = arena.Allocate<VkShaderModuleCreateInfo>();

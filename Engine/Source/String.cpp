@@ -6,13 +6,12 @@ namespace Turbo
 	//                                       Names
 	// ##################################################################################
 
-	// NOTE(SS): Implements Open Addressing hash map
 	struct NameDB
 	{
-		static constexpr u64 nameArenaSize = 16 * TE_MEBI;
+		static constexpr u64 characterArenaSize = 16 * TE_MEBI;
 		static constexpr u64 nameSlots = (1<<20); // Must be power of two
 
-		Arena nameArena;
+		StringBuilder characterArena;
 		StringView slots[nameSlots];
 	};
 
@@ -23,7 +22,7 @@ namespace Turbo
 		TURBO_LOG(Log, "Initializing NameDB.");
 
 		gNameDB = arena.Allocate<NameDB>();
-		gNameDB->nameArena.Init(arena.Allocate(NameDB::nameArenaSize), NameDB::nameArenaSize);
+		gNameDB->characterArena.Init(arena, NameDB::characterArenaSize);
 
 		return gNameDB;
 	}
@@ -38,21 +37,21 @@ namespace Turbo
 	{
 		checkf(gNameDB, "Woops, you are trying to access NameDB before it's initialization.");
 
-		String::TrimNul(stringView);
+		stringView = stringView.TrimNul();
 		checkf(stringView.size > 0, "We don't support empty names.");
 
-		const u64 hash = FNVHash(String::ToByteView(stringView));
+		const u64 hash = FNVHash(stringView.ToByteView());
 		u64 id = hash % NameDB::nameSlots;
 
 		StringView slotWithoutNul = gNameDB->slots[id];
-		String::TrimNul(slotWithoutNul);
+		slotWithoutNul = slotWithoutNul.TrimNul();
 
 		u64 probeCount = 0;
-		while (slotWithoutNul.size != 0 && String::Compare(stringView, slotWithoutNul) == false)
+		while (slotWithoutNul.size != 0 && StringView::Compare(stringView, slotWithoutNul) == false)
 		{
 			id = (id + 1) % NameDB::nameSlots;
 			slotWithoutNul = gNameDB->slots[id];
-			String::TrimNul(slotWithoutNul);
+			slotWithoutNul = slotWithoutNul.TrimNul();
 
 			++probeCount;
 			verifyf(probeCount < 1024, "The name hashmap is too crowded. Try to increase it's size");
@@ -63,13 +62,13 @@ namespace Turbo
 		/* New entry */
 		if (slot->size == 0)
 		{
+			slot->start = gNameDB->characterArena.Top();
 			slot->size = stringView.size;
-			char* newString = gNameDB->nameArena.AllocateString(stringView.size);
-			slot->start = newString;
-			Memcpy(newString, stringView.start, stringView.size);
+
+			gNameDB->characterArena.AppendString(stringView);
 
 			/* We would use that strings in Vulkan so it's safer to add 0 at the end. */
-			String::AppendChar(gNameDB->nameArena, *slot, 0);
+			gNameDB->characterArena.AppendNul();
 		}
 
 		return id;
@@ -77,7 +76,7 @@ namespace Turbo
 
 	Name::Name(CString cstr)
 	{
-		id = FindOrAddName(String::MakeStringView(cstr));
+		id = FindOrAddName(StringView::Create(cstr));
 		stringLookUp = gNameDB->slots[id].start;
 	}
 
