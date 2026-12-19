@@ -22,6 +22,11 @@ add_compile_options(-fno-rtti)
 add_compile_options(-fno-exceptions)
 add_compile_options(-mavx2)
 
+# Improve debug information
+if (CMAKE_BUILD_TYPE STREQUAL "Debug")
+	add_compile_options(-fstandalone-debug)
+endif ()
+
 # enable mold
 if (EXISTS "/usr/bin/mold")
 	add_link_options("-fuse-ld=mold")

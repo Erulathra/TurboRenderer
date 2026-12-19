@@ -1,0 +1,4 @@
+command script import ./Tools/lldb/string_view.py
+command script import ./Tools/lldb/static_stack.py
+command script import ./Tools/lldb/open_hash_map.py
+command script import ./Tools/lldb/vector.py

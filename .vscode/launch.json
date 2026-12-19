@@ -10,7 +10,8 @@
 			"preLaunchTask": "CMake: build",
 			"initCommands": [
 				"settings set symbols.enable-external-lookup false",
-				"settings set target.preload-symbols false"
+				"settings set target.preload-symbols false",
+				"command source ${workspaceFolder}/.lldbinit"
 			],
 			"args": []
 		},
@@ -23,7 +24,8 @@
 			"preLaunchTask": "CMake: build",
 			"initCommands": [
 				"settings set symbols.enable-external-lookup false",
-				"settings set target.preload-symbols false"
+				"settings set target.preload-symbols false",
+				"command source ${workspaceFolder}/.lldbinit"
 			],
 			"args": []
 		}
