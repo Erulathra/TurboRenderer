@@ -15,6 +15,9 @@ namespace Turbo
 		persistentMemory.Init(permanent, permanentSize);
 		transientMemory.Init(transient, transientSize);
 
+		constexpr u64 ioArenaSize = 128 * TE_MEBI;
+		scratchArena.Init(transientMemory.Allocate(ioArenaSize), ioArenaSize);
+
 		TURBO_LOG(Log, "Initializing clocks. [RT: %luns, M: %luns]", GetRealTimeClockPrecision(), GetRelativeClockPrecision());
 		NameDB = String::InitNameDB(persistentMemory);
 
@@ -28,7 +31,7 @@ namespace Turbo
 		gpu->CreateSwapchain(framebufferSize);
 
 		graphics = Graphics::Create(this);
-		graphics->Init(gpu, framebufferSize);
+		graphics->Init(this, gpu, framebufferSize);
 
 		shouldTick = true;
 	}

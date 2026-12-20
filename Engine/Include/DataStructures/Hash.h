@@ -2,6 +2,25 @@
 
 namespace Turbo
 {
+	FORCEINLINE constexpr u64 HashCombine(u64 lhs, u64 rhs)
+	{
+		// SOURCE: https://stackoverflow.com/questions/5889238/why-is-xor-the-default-way-to-combine-hashes
+		lhs ^= rhs + 0x9E3779B9 + (lhs << 6) + (lhs >> 2);
+		return lhs;
+	}
+
+	inline u64 FNVHash(ConstByteView byteView)
+	{
+		// SOURCE: https://en.wikipedia.org/wiki/Fowler%E2%80%93Noll%E2%80%93Vo_hash_function
+		u64 h = 0xcbf29ce484222325ul;
+		for (u8 byte : byteView)
+		{
+			h ^= byte;
+			h *= 0x00000100000001b3;
+		}
+		return h;
+	}
+
 	template <typename T>
 	u64 Hash(const T& value) { static_assert(false, "You need to provide Turbo::Hash specialization"); }
 

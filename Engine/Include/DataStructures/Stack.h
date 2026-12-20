@@ -8,10 +8,8 @@ struct TStaticStack
 	u32 size;
 	T data[capacity];
 
-	TStaticStack()
-		: size(0)
-	{
-	}
+	TStaticStack() : size(0) { }
+	void Init() { Clear(); }
 
 	T& Push(const T& newElement)
 	{
@@ -37,33 +35,36 @@ struct TStaticStack
 		--size;
 	}
 
+	FORCEINLINE u32 Size() const { return size; }
 	void SetSize(u32 newSize)
 	{
 		check(newSize <= capacity);
 		size = newSize;
 	}
 
-	void Empty() { size = 0; }
+	FORCEINLINE void Clear() { size = 0; }
 
-	bool IsEmpty() { return size == 0; }
+	FORCEINLINE bool IsEmpty() const { return size == 0; }
 
-	T& First() { return (*this)[0]; }
-	const T& First() const { return (*this)[0]; }
-	T& Top() { return (*this)[size - 1]; }
-	const T& Top() const { return (*this)[size - 1]; }
+	FORCEINLINE T& At(u32 index) {
+		check(index < size);
+		return data[index];
+	}
+
+	FORCEINLINE const T& At(u32 index) const {
+		check(index < size);
+		return data[index];
+	}
+
+	FORCEINLINE T& First() { return (*this)[0]; }
+	FORCEINLINE const T& First() const { return (*this)[0]; }
+	FORCEINLINE T& Top() { return (*this)[size - 1]; }
+	FORCEINLINE const T& Top() const { return (*this)[size - 1]; }
 
 	/* Operators */
-	T& operator[](u32 index)
-	{
-		check(index < size);
-		return data[index];
-	}
+	FORCEINLINE T& operator[](u32 index) { return At(index); }
+	FORCEINLINE const T& operator[](u32 index) const { return At(index); }
 
-	const T& operator[](u32 index) const
-	{
-		check(index < size);
-		return data[index];
-	}
 	/* Iterators () */
 	Iterator begin() { return data; }
 	Iterator end() { return data + size; }

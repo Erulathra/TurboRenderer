@@ -31,6 +31,7 @@ namespace Turbo
 		/* Data */
 		Arena persistentMemory = {};
 		Arena transientMemory = {};
+		Arena scratchArena = {};
 
 		void* NameDB = nullptr;
 		PlatformContext* platformContext = nullptr;

@@ -13,6 +13,7 @@
 
 #include "DataStructures/Arena.h"
 #include "Engine.h"
+#include "String.h"
 
 #define ToLinuxCtx(CTX) static_cast<LinuxPlatformCtx*>((CTX))
 
@@ -104,6 +105,14 @@ namespace Turbo
 		}
 
 		return bResult;
+	}
+
+	bool LoadWholeFileText(const char* path, Arena& arena, StringView& outString) 
+	{
+		ByteView byteView;
+		const bool bResult = LoadWholeFile(path, arena, byteView);
+		outString = {.data = (const char*)byteView.start, .size = byteView.size};
+		return bResult; 
 	}
 
 	// NOTE(SS): this is not thread safe. It only handles main thread signals interrupts.

@@ -1,4 +1,5 @@
 #include "Graphics.h"
+#include "Assets/Mesh.h"
 #include "Engine.h"
 #include "Renderer/Renderer.h"
 
@@ -31,7 +32,7 @@ namespace Turbo
 		BindlessIndex uvBuffer;
 	};
 
-	void Graphics::Init(GPUDevice* gpu, UVec2 frameBufferSize)
+	void Graphics::Init(Engine* engine, GPUDevice* gpu, UVec2 frameBufferSize)
 	{
 		ResizeFrameBuffer(gpu, frameBufferSize);
 
@@ -109,6 +110,9 @@ namespace Turbo
 				.name = Name("TestShader")
 			});
 		}
+
+		// TODO(SS): Remove me
+		check(LoadObj(engine, "Content/Meshes/Cube.obj", mesh));
 	}
 
 	void Graphics::Shutdown(Engine* engine)
@@ -121,6 +125,8 @@ namespace Turbo
 		gpu->Destroy(vertexBufferHandle);
 		gpu->Destroy(uvBufferHandle);
 		gpu->Destroy(indexBufferHandle);
+
+		DestroyMesh(engine->gpu, mesh);
 	}
 
 	void Graphics::Render(Engine* engine)

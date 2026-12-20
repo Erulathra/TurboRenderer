@@ -155,7 +155,7 @@ namespace Turbo
 		void* userData
 	)
 	{
-		MakeStringBuilder(stringBuilder, 1024);
+		MakeInlineStringBuilder(stringBuilder, 1024);
 		FlagsToString(stringBuilder, type);
 		const StringView typeString = stringBuilder.Build(0);
 
@@ -288,7 +288,7 @@ namespace Turbo
 	VkShaderModuleCreateInfo* LoadShader(Arena& arena, Name path)
 	{
 		/* Make string path */
-		MakeStringBuilder(pathBuilder, 1024);
+		MakeInlineStringBuilder(pathBuilder, 1024);
 		pathBuilder.AppendString(shaderBasePath);
 		pathBuilder.AppendChar('/');
 		pathBuilder.AppendString(path.stringLookUp);
@@ -901,7 +901,7 @@ namespace Turbo
 
 			gpuCtx->texturePool.Release(handle);
 		}
-		queue.texturesToDestroy.Empty();
+		queue.texturesToDestroy.Clear();
 
 		for (THandle<Buffer> handle : queue.buffersToDestroy)
 		{
@@ -911,7 +911,7 @@ namespace Turbo
 
 			gpuCtx->bufferPool.Release(handle);
 		}
-		queue.buffersToDestroy.Empty();
+		queue.buffersToDestroy.Clear();
 
 		for (THandle<Pipeline> handle : queue.pipelinesToDestroy)
 		{
@@ -922,7 +922,7 @@ namespace Turbo
 
 			gpuCtx->pipelinePool.Release(handle);
 		}
-		queue.pipelinesToDestroy.Empty();
+		queue.pipelinesToDestroy.Clear();
 	}
 
 	u64 GPUDevice::GetFrameIdx() { return gpuCtx->frameIdx; }
@@ -1009,7 +1009,7 @@ namespace Turbo
 
 			gpuCtx->texturePool.Release(handle);
 		}
-		gpuCtx->swapchainImages.Empty();
+		gpuCtx->swapchainImages.Clear();
 	}
 
 	void GPUDevice::RecreateSwapChain(UVec2 frameBufferSize)

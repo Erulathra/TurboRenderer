@@ -130,15 +130,4 @@ namespace Turbo
 	//                                   Hash functions
 	// ##################################################################################
 
-	inline u64 FNVHash(ByteView byteView)
-	{
-		// SOURCE: https://en.wikipedia.org/wiki/Fowler%E2%80%93Noll%E2%80%93Vo_hash_function
-		u64 h = 0xcbf29ce484222325ul;
-		for (u8 byte : byteView)
-		{
-			h ^= byte;
-			h *= 16777619;
-		}
-		return h;
-	}
 } // namespace Turbo

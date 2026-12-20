@@ -8,6 +8,8 @@ set(SOURCE_FILES
 
 	Source/Renderer/VulkanRenderer.cpp
 	Source/Renderer/VulkanHelpers.cpp
+
+	Source/Assets/Mesh.cpp
 )
 
 # Linux platform implementation

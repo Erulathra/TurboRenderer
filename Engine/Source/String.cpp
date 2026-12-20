@@ -80,10 +80,119 @@ namespace Turbo
 		stringLookUp = gNameDB->slots[id].data;
 	}
 
+	Name::Name(StringView sv) 
+	{
+		check(sv.size > 0);
+
+		id = FindOrAddName(sv);
+		stringLookUp = gNameDB->slots[id].data;
+	}
+
 	Name Name::None()
 	{
 		checkf(gNameDB, "Woops, you are trying to access NameDB before it's initialization.");
 		static Name noneName = Name("None");
 		return noneName;
+	}
+
+	// ##################################################################################
+	//                                       String
+	// ##################################################################################
+
+	bool String::StrToUint(CString str, u64 size, u64& outInt) 
+	{
+		outInt = 0;
+		u64 i = 0;
+
+		/* uups the number is empty */
+		if (i == size)
+		{
+			return false;
+		}
+
+		/* Parse number */
+		while (i < size && String::IsDigit(str[i])) 
+		{
+			outInt = outInt * 10 + (str[i] - '0');
+			++i;
+		}
+
+		return i == size;
+	}
+
+	bool String::StrToInt(CString str, u64 size, i64& outInt)
+	{
+		outInt = 0;
+
+		if(size < 1)
+		{
+			return false;
+		}
+
+		/* Parse sign */
+		i64 sign = 1;
+		switch (str[0]) 
+		{
+			case '-': sign = -1;
+			case '+': str++; size--;
+		};
+
+		/* Parse integer */
+		u64 temp = 0;
+		bool bResult = StrToUint(str, size, temp);
+		outInt = (i64)temp * sign;
+
+		return bResult;
+	}
+
+	bool String::StrToFloat(CString str, u64 size, fp32& outFloat) 
+	{
+		outFloat = 0.f;
+		u64 i = 0;
+
+		if(size < 1)
+		{
+			return false;
+		}
+
+		/* Parse sign */
+		i32 sign = 1;
+		switch (str[i]) 
+		{
+			case '-': sign = -1;
+			case '+': ++i;
+		};
+
+		/* uups the number is empty */
+		if (i == size)
+		{
+			return false;
+		}
+
+		/* Parse integer part */
+		while (i < size && String::IsDigit(str[i])) 
+		{
+			outFloat = outFloat * 10 + (str[i] - '0');
+			++i;
+		}
+
+		/* check is character dot */
+		if (i < size && str[i] == '.')
+		{
+			++i;
+			/* Parse factional part */
+			float fractionalPower = 1.f;
+			while (i < size && String::IsDigit(str[i])) 
+			{
+				fractionalPower *= 0.1f;
+				outFloat = outFloat + (str[i] - '0') * fractionalPower;
+				++i;
+			}
+
+		}
+
+		outFloat *= sign;
+
+		return i == size;
 	}
 } // namespace Turbo

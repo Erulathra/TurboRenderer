@@ -1,5 +1,8 @@
 #pragma once
 
+#include <ctype.h>
+#include <string.h>
+
 #include "DataStructures/Arena.h"
 #include "DataStructures/Array.h"
 #include "DataStructures/Hash.h"
@@ -9,10 +12,35 @@
 #define stringLen(LiteralString) arrayLen(LiteralString)
 #define LiteralStringView(LiteralString) StringView{.data = (LiteralString), .size = stringLen(LiteralString) - 1}
 
-#define MakeStringBuilder(NAME, SIZE) StringBuilder NAME; u8 _##NAME##Data[(SIZE)]; NAME.Init(_##NAME##Data, (SIZE))
+#define MakeInlineStringBuilder(NAME, SIZE) StringBuilder NAME; u8 _##NAME##Data[(SIZE)]; NAME.Init(_##NAME##Data, (SIZE))
 
 namespace Turbo
 {
+	struct StringView;
+
+	// ##################################################################################
+	//                                       String
+	// ##################################################################################
+
+	namespace String
+	{
+		void* InitNameDB(Arena& arena);
+		void* InitNameDB(void* nameDB);
+
+		FORCEINLINE bool IsWhiteSpace(char c) { return isspace((unsigned char) c); }
+		FORCEINLINE bool IsDigit(char c) { return isdigit((unsigned char) c); }
+		FORCEINLINE i32 Compare(CString lhs, CString rhs, u64 size) { return strncmp(lhs, rhs, size); }
+		FORCEINLINE u64 Strlen(CString str) { return strlen(str); }
+
+		bool StrToUint(CString str, u64 size, u64& outInt);
+		bool StrToInt(CString str, u64 size, i64& outInt);
+		bool StrToFloat(CString str, u64 size, fp32& outFloat);
+	}
+
+	// ##################################################################################
+	//                                  StringView
+	// ##################################################################################
+
 	struct StringView
 	{
 		/* data */
@@ -22,7 +50,29 @@ namespace Turbo
 		/* Creation methods */
 		FORCEINLINE static StringView Create(CString string) { return {.data = string, .size = strlen(string)}; }
 
+		/* Operators */
+		bool operator==(const StringView& rhs) const
+		{
+			return size == rhs.size && String::Compare(data, rhs.data, size) == 0;
+		}
+		bool operator!=(const StringView& rhs) const { return !(*this == rhs); }
+
+		bool operator==(CString rhs) const
+		{
+			const u64 rhsSize = String::Strlen(rhs);
+			return size == rhsSize && String::Compare(data, rhs, size) == 0;
+		}
+		bool operator!=(CString rhs) const { return !(*this == rhs); }
+
+		char operator[](u64 idx) const 
+		{
+			check(idx < size);
+			return data[idx];
+		}
+
 		/* API */
+		FORCEINLINE bool IsEmpty() const { return size == 0; }
+
 		void ChopRight(u64 numCharacters)
 		{
 			check(size >= numCharacters);
@@ -32,12 +82,12 @@ namespace Turbo
 		void ChopLeft(u64 numCharacters)
 		{
 			check(size >= numCharacters);
-			data += numCharacters;
 			size -= numCharacters;
+			data += numCharacters;
 		}
 
 		template<typename Func>
-		StringView ChopByPredicate(Func&& predicate)
+		StringView ChopLeftByPredicate(Func&& predicate)
 		{
 			u64 i = 0;
 			while (i < size && Invoke(predicate, data[i]) == false)
@@ -49,7 +99,7 @@ namespace Turbo
 			if (i < size)
 			{
 				result.size = i;
-				ChopLeft(i);
+				ChopLeft(i + 1);
 
 				return result;
 			}
@@ -58,9 +108,47 @@ namespace Turbo
 			return result;
 		}
 
-		StringView ChopByDelimiter(char delimiter)
+		template<typename Func>
+		StringView ChopRightByPredicate(Func&& predicate)
 		{
-			return ChopByPredicate(
+			i64 i = size - 1;
+			while (i >= 0 && Invoke(predicate, data[i]) == false)
+			{
+				--i;
+			}
+
+			StringView result = *this;
+			if (i >= 0)
+			{
+				result.data = data + i + 1;
+				result.size = size - i - 1;
+				ChopRight(size - i);
+
+				return result;
+			}
+
+			ChopRight(size);
+			return result;
+		}
+
+		StringView ChopLeftByDelimiter(char delimiter)
+		{
+			return ChopLeftByPredicate(
+				[delimiter](char c)
+				{
+					return c == delimiter;
+				}
+			);
+		}
+
+		StringView ChopLeftByWhiteSpace()
+		{
+			return ChopLeftByPredicate(String::IsWhiteSpace);
+		}
+
+		StringView ChopRightByDelimiter(char delimiter)
+		{
+			return ChopRightByPredicate(
 				[delimiter](char c)
 				{
 					return c == delimiter;
@@ -76,9 +164,9 @@ namespace Turbo
 			}
 		}
 
-		ByteView ToByteView() const
+		ConstByteView ToByteView() const
 		{
-			return {(u8*)data, size};
+			return MakeConstByteView(data, size);
 		}
 
 		static bool Compare(const StringView& lhs, const StringView& rhs)
@@ -86,6 +174,33 @@ namespace Turbo
 			return lhs.size == rhs.size && (lhs.size == 0 || strncmp(lhs.data, rhs.data, lhs.size) == 0);
 		}
 	};
+
+	namespace String 
+	{
+		FORCEINLINE bool StrToUint(const StringView& sv, u64& outInt) { return StrToUint(sv.data, sv.size, outInt); }
+		FORCEINLINE bool StrToInt(const StringView& sv, i64& outInt) { return StrToInt(sv.data, sv.size, outInt); }
+		FORCEINLINE bool StrToFloat(const StringView& sv, fp32& outFloat) { return StrToFloat(sv.data, sv.size, outFloat); };
+	}
+
+	namespace FilePath
+	{
+		FORCEINLINE StringView GetFileName(StringView filePath, bool chopExtension = true) 
+		{
+			if (chopExtension)
+			{
+				StringView extension = filePath.ChopRightByDelimiter('.');
+				if (filePath.IsEmpty())
+				{
+					filePath = extension;
+				}
+			}
+			return filePath.ChopRightByDelimiter('/'); 
+		}
+	}
+
+	// ##################################################################################
+	//                                  StringBuilder
+	// ##################################################################################
 
 	struct StringBuilder
 	{
@@ -114,7 +229,9 @@ namespace Turbo
 			return result;
 		}
 
-		char* Top() { return data + size; }
+		char* Top() const { return data + size; }
+
+		void Clear() { size = 0; }
 
 		void ChopRight(u64 numCharacters)
 		{
@@ -122,22 +239,25 @@ namespace Turbo
 			size = size - numCharacters;
 		}
 
-		void AppendString(StringView src)
+		u64 AppendString(StringView src)
 		{
 			check(size + src.size <= capacity);
 
 			Memcpy(&data[size], src.data, src.size);
 			size += src.size;
+
+			return src.size;
 		}
 
-		void AppendString(CString str)
+		u64 AppendString(CString str)
 		{
-			AppendString(StringView::Create(str));
+			return AppendString(StringView::Create(str));
 		}
 
 		void AppendChar(char character)
 		{
-			check(size + 1 < capacity);
+			check(size + 1 <= capacity);
+
 			*(data + size) = character;
 			size += 1;
 		}
@@ -171,18 +291,13 @@ namespace Turbo
 
 		Name() = delete;
 		Name(CString cstr);
+		Name(StringView sv);
 
 		bool operator==(const Name& rhs) const { return id == rhs.id; }
 		bool operator!=(const Name& rhs) const { return !(*this == rhs); }
 
 		static Name None();
 	};
-
-	namespace String
-	{
-		void* InitNameDB(Arena& arena);
-		void* InitNameDB(void* nameDB);
-	}
 
 	template <>
 	FORCEINLINE u64 Hash(const StringView& sv) { return FNVHash(sv.ToByteView()); }

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Assets/Mesh.h"
+
 namespace Turbo
 {
 	struct Buffer;
@@ -17,11 +19,13 @@ namespace Turbo
 		THandle<Buffer> uvBufferHandle;
 		THandle<Buffer> indexBufferHandle;
 
+		Mesh mesh;
+
 		THandle<Pipeline> testPipeline;
 
 		/* Layer API */
 		static Graphics* Create(Engine* engine);
-		void Init(GPUDevice* gpu, UVec2 frameBufferSize);
+		void Init(Engine* engine, GPUDevice* gpu, UVec2 frameBufferSize);
 		void Shutdown(Engine* engine);
 
 		void Render(Engine* engine);

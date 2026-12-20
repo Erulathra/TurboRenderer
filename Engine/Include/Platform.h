@@ -76,4 +76,5 @@ namespace Turbo
 	// ##################################################################################
 
 	bool LoadWholeFile(const char* path, Arena& arena, ByteView& outData);
+	bool LoadWholeFileText(const char* path, Arena& arena, struct StringView& outString);
 } // namespace Turbo

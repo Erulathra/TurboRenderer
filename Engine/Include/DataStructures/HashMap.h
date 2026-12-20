@@ -8,13 +8,15 @@ namespace Turbo
 	template<typename TKey, typename TValue>
 	struct TKeyValueRef
 	{
-		TKey& key;
+		const TKey& key;
 		TValue& value;
 	};
 
 	template<typename TKey, typename TValue, u32 capacity>
 	struct TOpenHashMap
 	{
+		static_assert(capacity > 0 && capacity < U32_MAX);
+
 		/* Data */
 		TKey keys[capacity];
 		TValue values[capacity];
@@ -24,11 +26,12 @@ namespace Turbo
 		constexpr static u32 invalidIdx = U32_MAX;
 	
 		/* Ctors */
-		TOpenHashMap() { usedSlots.Clear(); }
+		TOpenHashMap() { Init(); }
+		void Init() { usedSlots.Clear(); }
 
 		/* Api */
-		u32 Capacity() { return capacity; }
-		u32 Size() { return numElements; }
+		u32 Capacity() const { return capacity; }
+		u32 Size() const { return numElements; }
 
 		bool Add(const TKey& key, const TValue& value)
 		{
@@ -80,6 +83,11 @@ namespace Turbo
 				return &values[foundIdx];
 			}
 			return nullptr;
+		}
+
+		bool Contains(const TKey& key)
+		{
+			return Find(key) != nullptr;
 		}
 
 		TValue& operator[](const TKey& key)
@@ -159,9 +167,13 @@ namespace Turbo
 			TOpenHashMap* owner = nullptr;
 			u32 idx = 0;
 
-			Iterator()
+			/* TODO(SS): Implement fast bitset iterator */
+
+			Iterator(TOpenHashMap* inOwner, u32 startIdx)
+				 : owner(inOwner)
+				 , idx(startIdx)
 			{
-				while (owner->usedSlots.Get(idx) == false || idx == owner->Capacity())
+				while (idx < owner->Capacity() && owner->usedSlots.Get(idx) == false)
 				{
 					++idx;
 				}
@@ -172,7 +184,7 @@ namespace Turbo
 				do
 				{
 					++idx;
-				} while (owner->usedSlots.Get(idx) == false || idx == owner->Capacity());
+				} while (idx < owner->Capacity() && owner->usedSlots.Get(idx) == false);
 				return *this;
 			}
 

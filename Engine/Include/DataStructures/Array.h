@@ -22,6 +22,7 @@ namespace Turbo
 	};
 
 	using ByteView = TArrayView<u8>;
+	using ConstByteView = TArrayView<const u8>;
 
 	FORCEINLINE ByteView MakeByteView(LiteralString literalString)
 	{
@@ -29,6 +30,11 @@ namespace Turbo
 	}
 
 	FORCEINLINE ByteView MakeByteView(void* data, u64 size)
+	{
+		return {(u8*)data, size};
+	}
+
+	FORCEINLINE ConstByteView MakeConstByteView(const void* data, u64 size)
 	{
 		return {(u8*)data, size};
 	}
