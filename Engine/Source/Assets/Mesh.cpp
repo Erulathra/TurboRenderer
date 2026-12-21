@@ -112,7 +112,7 @@ namespace Turbo
 		/* Push to GPU */
 		if (bValid)
 		{
-			outMesh = {};
+			outMesh = {.indexCount = IntCast<u16>(indices->Size())};
 			GPUDevice* gpu = engine->gpu;
 			const StringView meshName = FilePath::GetFileName(StringView::Create(path), true);
 

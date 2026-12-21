@@ -2,98 +2,23 @@
 #include "Assets/Mesh.h"
 #include "Engine.h"
 #include "Renderer/Renderer.h"
+#include "Math/Matrix.h"
 
 namespace Turbo
 {
-	constexpr Vec3 rectPositions[] = {
-		Vec3(-1.f, -1.f, 0.f),
-		Vec3( 1.f,  1.f, 0.f),
-		Vec3(-1.f,  1.f, 0.f),
-		Vec3( 1.f, -1.f, 0.f),
-	};
-
-	constexpr Vec2 rectUV[] = {
-		Vec2(0.f, 1.f),
-		Vec2(1.f, 0.f),
-		Vec2(0.f, 0.f),
-		Vec2(1.f, 1.f),
-	};
-
-	constexpr u16 rectIndices[] = {
-		0, 1, 2,
-		0, 3, 1,
-	};
-
 	Graphics* Graphics::Create(Engine* engine) { return engine->persistentMemory.Allocate<Graphics>(); }
 
 	struct TestPushConstants
 	{
 		BindlessIndex positionBuffer;
 		BindlessIndex uvBuffer;
+
+		Mat4 matrix;
 	};
 
 	void Graphics::Init(Engine* engine, GPUDevice* gpu, UVec2 frameBufferSize)
 	{
 		ResizeFrameBuffer(gpu, frameBufferSize);
-
-		/* Create and fill buffers */
-		{
-			vertexBufferHandle = gpu->CreateBuffer({
-				.flags = EBufFlags::StorageBuffer,
-				.size = sizeof(rectPositions),
-				.name = Name("RectVertexBuffer")
-			});
-
-			uvBufferHandle = gpu->CreateBuffer({
-				.flags = EBufFlags::StorageBuffer,
-				.size = sizeof(rectUV),
-				.name = Name("RectUVBuffer")
-			});
-
-			indexBufferHandle = gpu->CreateBuffer({
-				.flags = EBufFlags::IndexBuffer,
-				.size = sizeof(rectIndices),
-				.name = Name("RectIndexBuffer")
-			});
-
-			THandle<Buffer> uploadBufferHandle = gpu->CreateBuffer(
-				BufferDesc::CreateUploadDesc(sizeof(rectPositions) + sizeof(rectUV) + sizeof(rectIndices))
-			);
-			gpu->Destroy(uploadBufferHandle);
-
-			Buffer* uploadBuffer = gpu->Access(uploadBufferHandle);
-			u8* dstAddress = (u8*)uploadBuffer->mappedAddress;
-			Memcpy(dstAddress, rectPositions, sizeof(rectPositions));
-			dstAddress += sizeof(rectPositions);
-			Memcpy(dstAddress, rectUV, sizeof(rectUV));
-			dstAddress += sizeof(rectUV);
-			Memcpy(dstAddress, rectIndices, sizeof(rectIndices));
-
-			{
-				CommandBuffer* cmd = gpu->BeginImmediateSubmit();
-				cmd->CopyBuffer({
-					.dstBuffer = vertexBufferHandle,
-					.srcBuffer = uploadBufferHandle,
-					.size = sizeof(rectPositions),
-				});
-
-				cmd->CopyBuffer({
-					.dstBuffer = uvBufferHandle,
-					.srcBuffer = uploadBufferHandle,
-					.srcOffset = sizeof(rectPositions),
-					.size = sizeof(rectUV),
-				});
-
-				cmd->CopyBuffer({
-					.dstBuffer = indexBufferHandle,
-					.srcBuffer = uploadBufferHandle,
-					.srcOffset = sizeof(rectPositions) + sizeof(rectUV),
-					.size = sizeof(rectIndices),
-				});
-
-				gpu->EndImmediateSubmit();
-			}
-		}
 
 		/* Create pipeline */
 		{
@@ -121,10 +46,6 @@ namespace Turbo
 		gpu->Destroy(depthTextureHandle);
 		gpu->Destroy(sdrSceneColorHandle);
 		gpu->Destroy(testPipeline);
-
-		gpu->Destroy(vertexBufferHandle);
-		gpu->Destroy(uvBufferHandle);
-		gpu->Destroy(indexBufferHandle);
 
 		DestroyMesh(engine->gpu, mesh);
 	}
@@ -163,17 +84,35 @@ namespace Turbo
 			commandBuffer->SetScissor({.size = outputSize});
 
 			commandBuffer->BindPipeline(testPipeline);
-			commandBuffer->BindIndexBuffer(indexBufferHandle, EIndexType::u16);
 
-			Buffer* vertexBuffer = gpu->Access(vertexBufferHandle);
-			Buffer* uvBuffer = gpu->Access(uvBufferHandle);
+			/* Render cube */
+			{
+				commandBuffer->BindIndexBuffer(mesh.indexBuffer, EIndexType::u16);
 
-			const TestPushConstants pushConstants = {
-				.positionBuffer = vertexBuffer->bindlessIndex,
-				.uvBuffer = uvBuffer->bindlessIndex,
-			};
-			commandBuffer->PushConstants(MakeByteView(&pushConstants));
-			commandBuffer->DrawIndexed({.indexCount = arrayLen(rectIndices)});
+				Buffer* vertexBuffer = gpu->Access(mesh.positionBuffer);
+				Buffer* uvBuffer = gpu->Access(mesh.uvBuffer);
+
+				// TODO(SS): remove me
+				static const u64 startTime = GetRealTime();
+				const fp32 time = (double)(GetRealTime() - startTime) / GetRealTimeClockPrecision() * TE_NANO;
+
+				TURBO_LOG(Log, "Time: %f", time);
+
+				const Mat4 projection = Mat4::Perspective(0.01f, 100.f, DegToRad(60.f), ((fp32)outputSize.x / outputSize.y));
+				const Mat4 camera = Mat4::LookAt(Vec3(0.f, -5.f, 2.f), Vec3::Zero(), Vec3::Up());
+				const Mat4 model = Mat4::Rotation(Quat::FromAxisAngle(time / 3.f, Vec3::Up()));
+
+				const Mat4 matrix = projection * camera * model;
+
+				const TestPushConstants pushConstants = {
+					.positionBuffer = vertexBuffer->bindlessIndex,
+					.uvBuffer = uvBuffer->bindlessIndex,
+					.matrix = matrix,
+				};
+
+				commandBuffer->PushConstants(MakeByteView(&pushConstants));
+				commandBuffer->DrawIndexed({.indexCount = mesh.indexCount});
+			}
 
 			commandBuffer->EndRendering();
 		}

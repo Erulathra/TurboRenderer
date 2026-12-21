@@ -11,6 +11,8 @@ namespace Turbo
 		THandle<Buffer> uvBuffer;
 		THandle<Buffer> normalBuffer;
 		THandle<Buffer> indexBuffer;
+
+		u16 indexCount;
 	};
 
 	/* NOTE(SS): Temporary implementation. Will be removed in the future */

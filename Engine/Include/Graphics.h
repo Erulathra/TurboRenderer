@@ -15,10 +15,6 @@ namespace Turbo
 		THandle<Texture> depthTextureHandle;
 		THandle<Texture> sdrSceneColorHandle;
 
-		THandle<Buffer> vertexBufferHandle;
-		THandle<Buffer> uvBufferHandle;
-		THandle<Buffer> indexBufferHandle;
-
 		Mesh mesh;
 
 		THandle<Pipeline> testPipeline;

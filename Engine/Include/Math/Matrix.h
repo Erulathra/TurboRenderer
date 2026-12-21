@@ -238,6 +238,8 @@ namespace Turbo
 		}
 
 		/* Static functions */
+		constexpr static TMat4 Identity() { return TMat4<T>((T)1); }
+
 		constexpr static TMat4 Translation(const TVec3<T>& translation)
 		{
 			TMat4<T> result(1);
@@ -307,6 +309,31 @@ namespace Turbo
 			result[2][1] = 2 / height;
 			result[3][2] = -near / (far - near);
 			result[3][3] = 1;
+
+			return result;
+		}
+
+		constexpr static TMat4 LookAt(TVec3<T> eye, TVec3<T> center, TVec3<T> up)
+		{
+			check(TVec3<T>::IsNormalized(up));
+
+			TMat4<T> result(0);
+
+			const TVec3<T> forward = TVec3<T>::Normalize(center - eye);
+			const TVec3<T> right = TVec3<T>::Normalize(TVec3<T>::Cross(forward, up));
+			const TVec3<T> camUp = TVec3<T>::Cross(right, forward);
+
+			const TVec3<T> negEye = -eye;
+			
+			result[0] = TVec4(right.x, forward.x, camUp.x, (T)0);
+			result[1] = TVec4(right.y, forward.y, camUp.y, (T)0);
+			result[2] = TVec4(right.z, forward.z, camUp.z, (T)0);
+			result[3] = TVec4(
+				TVec3<T>::Dot(negEye, right),
+				TVec3<T>::Dot(negEye, forward),
+				TVec3<T>::Dot(negEye, camUp),
+				(T)1
+			);
 
 			return result;
 		}
