@@ -4,7 +4,7 @@
 
 #include "Common.glsl"
 
-layout(location = 0) out vec3 outColor;
+layout(location = 0) out vec2 outUV;
 
 layout(buffer_reference, scalar) readonly buffer PositionBuffer { vec3 positions[]; };
 layout(buffer_reference, scalar) readonly buffer UVBuffer { vec2 uv[]; };
@@ -14,6 +14,8 @@ layout(push_constant, scalar) uniform PushConstants
 	PositionBuffer positionBuffer; 
 	UVBuffer uvBuffer; 
 	mat4 matrix;
+	uint textureId;
+	uint samplerId;
 } pc;
 
 void main() 
@@ -22,5 +24,5 @@ void main()
 	vec2 uv = pc.uvBuffer.uv[gl_VertexIndex]; 
 
 	gl_Position = pc.matrix * vec4(position, 1.f);
-	outColor = vec3(uv, 0.f);
+	outUV = uv;
 }

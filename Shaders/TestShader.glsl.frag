@@ -4,10 +4,22 @@
 
 #include "Common.glsl"
 
-layout(location = 0) in vec3 inColor;
+DECLARE_TEXTURE_SRV(texture2D, textures);
+
+layout(location = 0) in vec2 inUV;
 layout(location = 0) out vec4 outColor;
+
+layout(push_constant, scalar) uniform PushConstants 
+{
+	ivec2 positionBuffer; 
+	ivec2 uvBuffer; 
+	mat4 matrix;
+	uint textureId;
+	uint samplerId;
+} pc;
 
 void main()
 {
-	outColor = vec4(inColor, 1.f);
+	vec3 texColor = texture(sampler2D(textures[pc.textureId], samplers[pc.samplerId]), inUV).rgb;
+	outColor = vec4(texColor, 1.f);
 }

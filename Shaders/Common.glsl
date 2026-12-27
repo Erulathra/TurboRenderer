@@ -11,9 +11,9 @@
 #define BINDING_STORAGE_IMAGE 1
 #define BINDING_SAMPLER       2
 
-#define DECLARE_TEXTURE_SRV(TYPE, FORMAT, NAME) layout(set=0, binding=BINDING_SAMPLED_IMAGE, FORMAT) uniform readonly TYPE NAME[]
+#define DECLARE_TEXTURE_SRV(TYPE, NAME) layout(set=0, binding=BINDING_SAMPLED_IMAGE) uniform TYPE NAME[]
 #define DECLARE_TEXTURE_UAV(TYPE, FORMAT, NAME) layout(set=0, binding=BINDING_STORAGE_IMAGE, FORMAT) uniform TYPE NAME[]
 
-layout(set=0, binding=BINDING_SAMPLER) uniform sampler Samplers[];
+layout(set=0, binding=BINDING_SAMPLER) uniform sampler samplers[];
 
 #endif // COMMON_GLSL

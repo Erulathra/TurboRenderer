@@ -91,10 +91,10 @@ namespace Turbo
 				const u64 bufferSize = AlignSize(statBuffer.st_size, 4);
 				if (bufferSize <= arena.Size())
 				{
-					outData.start = (u8*)arena.Allocate(bufferSize);
+					outData.data = (u8*)arena.Allocate(bufferSize);
 					outData.size = fileSize;
 
-					if (read(fileDescriptor, outData.start, fileSize) == statBuffer.st_size)
+					if (read(fileDescriptor, outData.data, fileSize) == statBuffer.st_size)
 					{
 						bResult = true;
 					}
@@ -111,7 +111,7 @@ namespace Turbo
 	{
 		ByteView byteView;
 		const bool bResult = LoadWholeFile(path, arena, byteView);
-		outString = {.data = (const char*)byteView.start, .size = byteView.size};
+		outString = {.data = (const char*)byteView.data, .size = byteView.size};
 		return bResult; 
 	}
 

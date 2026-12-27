@@ -1,5 +1,6 @@
 #include "Graphics.h"
 #include "Assets/Mesh.h"
+#include "Assets/Texture.h"
 #include "Engine.h"
 #include "Renderer/Renderer.h"
 #include "Math/Matrix.h"
@@ -12,8 +13,9 @@ namespace Turbo
 	{
 		BindlessIndex positionBuffer;
 		BindlessIndex uvBuffer;
-
 		Mat4 matrix;
+		uint textureId;
+		uint samplerId;
 	};
 
 	void Graphics::Init(Engine* engine, GPUDevice* gpu, UVec2 frameBufferSize)
@@ -24,7 +26,7 @@ namespace Turbo
 		{
 			testPipeline = gpu->CreateGraphicsPipeline({
 				.numColorAttachments = 1,
-				.colorAttachmentFormats = {EPixFormat::RGBA8unorm},
+				.colorAttachmentFormats = {EPixFormat::RGBA8_unorm},
 				.depthStencilFormat = EPixFormat::D32sfloat,
 				.blendStates = {BlendState::NoBlending()},
 				.numShaderStages = 2,
@@ -37,7 +39,15 @@ namespace Turbo
 		}
 
 		// TODO(SS): Remove me
-		check(LoadObj(engine, "Content/Meshes/Cube.obj", mesh));
+		check(LoadObj(engine, "Content/Meshes/SM_Cube.obj", mesh));
+		// check(LoadObj(engine, "Content/Meshes/SM_Arrow.obj", mesh));
+
+		testTexture = LoadTexture(engine, "Content/Textures/T_TurboRendererRGB.dds");
+		check(testTexture);
+
+		testSampler = gpu->CreateSampler({
+			.name = Name("TestSampler")
+		});
 	}
 
 	void Graphics::Shutdown(Engine* engine)
@@ -48,6 +58,8 @@ namespace Turbo
 		gpu->Destroy(testPipeline);
 
 		DestroyMesh(engine->gpu, mesh);
+		gpu->Destroy(testTexture);
+		gpu->Destroy(testSampler);
 	}
 
 	void Graphics::Render(Engine* engine)
@@ -96,10 +108,8 @@ namespace Turbo
 				static const u64 startTime = GetRealTime();
 				const fp32 time = (double)(GetRealTime() - startTime) / GetRealTimeClockPrecision() * TE_NANO;
 
-				TURBO_LOG(Log, "Time: %f", time);
-
 				const Mat4 projection = Mat4::Perspective(0.01f, 100.f, DegToRad(60.f), ((fp32)outputSize.x / outputSize.y));
-				const Mat4 camera = Mat4::LookAt(Vec3(0.f, -5.f, 2.f), Vec3::Zero(), Vec3::Up());
+				const Mat4 camera = Mat4::LookAt(Vec3(0.f, -2.f, 1.f), Vec3::Zero(), Vec3::Up());
 				const Mat4 model = Mat4::Rotation(Quat::FromAxisAngle(time / 3.f, Vec3::Up()));
 
 				const Mat4 matrix = projection * camera * model;
@@ -108,6 +118,8 @@ namespace Turbo
 					.positionBuffer = vertexBuffer->bindlessIndex,
 					.uvBuffer = uvBuffer->bindlessIndex,
 					.matrix = matrix,
+					.textureId = testTexture.GetIndex(),
+					.samplerId = testSampler.GetIndex(),
 				};
 
 				commandBuffer->PushConstants(MakeByteView(&pushConstants));
@@ -141,7 +153,7 @@ namespace Turbo
 
 		sdrSceneColorHandle = gpu->CreateTexture(TextureDesc::Create2D(
 				newSize,
-				EPixFormat::RGBA8unorm,
+				EPixFormat::RGBA8_unorm,
 				ETexFlags::SampledImage | ETexFlags::StorageImage | ETexFlags::RenderTarget,
 				Name("SDRSceneColor")
 		));

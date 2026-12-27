@@ -45,15 +45,18 @@ namespace Turbo
 
 		/* Resource management */
 		THandle<Texture> CreateTexture(const TextureDesc builder);
+		THandle<Sampler> CreateSampler(const SamplerDesc builder);
 		THandle<Buffer> CreateBuffer(const BufferDesc builder);
 		THandle<Pipeline> CreateComputePipeline(const ComputePipelineDesc builder);
 		THandle<Pipeline> CreateGraphicsPipeline(const GraphicsPipelineDesc builder);
 
 		Texture* Access(THandle<Texture> handle);
+		Sampler* Access(THandle<Sampler> handle);
 		Buffer* Access(THandle<Buffer> handle);
 		Pipeline* Access(THandle<Pipeline> handle);
 
 		void Destroy(THandle<Texture> handle);
+		void Destroy(THandle<Sampler> handle);
 		void Destroy(THandle<Buffer> handle);
 		void Destroy(THandle<Pipeline> handle);
 	};
@@ -75,6 +78,7 @@ namespace Turbo
 
 		void CopyBuffer(THandle<Buffer> dstBuffer, THandle<Buffer> srcBuffer);
 		void CopyBuffer(const CopyBufferInfo& copyBufferInfo);
+		void CopyBufferToTexture(const CopyBufferToTextureInfo& copyBufferToTextureInfo);
 
 		void BindPipeline(THandle<Pipeline> handle);
 		void PushConstants(ByteView data);

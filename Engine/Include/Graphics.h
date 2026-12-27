@@ -7,6 +7,7 @@ namespace Turbo
 	struct Buffer;
 	struct GPUDevice;
 	struct Pipeline;
+	struct Sampler;
 	struct Texture;
 
 	struct Graphics
@@ -15,6 +16,8 @@ namespace Turbo
 		THandle<Texture> depthTextureHandle;
 		THandle<Texture> sdrSceneColorHandle;
 
+		THandle<Texture> testTexture;
+		THandle<Sampler> testSampler;
 		Mesh mesh;
 
 		THandle<Pipeline> testPipeline;

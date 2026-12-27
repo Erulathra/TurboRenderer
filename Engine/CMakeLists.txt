@@ -10,6 +10,7 @@ set(SOURCE_FILES
 	Source/Renderer/VulkanHelpers.cpp
 
 	Source/Assets/Mesh.cpp
+	Source/Assets/Texture.cpp
 )
 
 # Linux platform implementation

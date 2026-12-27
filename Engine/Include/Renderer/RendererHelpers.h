@@ -91,9 +91,17 @@ namespace Turbo
 		Undefined = 0,
 
 		/* Color */
-		RGBA8unorm,
-		RGBA8srgb,
-		BGRA8srgb,
+		RGBA8_unorm,
+		RGBA8_srgb,
+		BGRA8_srgb,
+
+		/* Block compression */
+		BC1,
+		BC3,
+		BC4,
+		BC5,
+		BC6,
+		BC7,
 
 		/* Depth-Stencil */
 		D32sfloat,
@@ -103,6 +111,14 @@ namespace Turbo
 	{
 		Nearest,
 		Linear,
+	};
+
+	enum class EAddressMode : u8
+	{
+		Repeat = 0,
+		MirroredRepeat = 1,
+		ClampToEdge = 2,
+		ClampToBorder = 3,
 	};
 
 	enum class EBufFlags : u8
@@ -313,9 +329,9 @@ namespace Turbo
 
 		ETexFlags flags = ETexFlags::None;
 		ETexType type = ETexType::Texture2D;
-		EPixFormat format = EPixFormat::BGRA8srgb;
+		EPixFormat format = EPixFormat::BGRA8_srgb;
 
-		Name name;
+		Name name = Name::None();
 
 		/* Constructors */
 		inline static TextureDesc Create2D(UVec2 size, EPixFormat format, ETexFlags flags, Name name)
@@ -333,7 +349,7 @@ namespace Turbo
 	struct Texture
 	{
 		ETexFlags flags = ETexFlags::None;
-		EPixFormat format = EPixFormat::RGBA8srgb;
+		EPixFormat format = EPixFormat::RGBA8_srgb;
 
 		u16 width = 1;
 		u16 height = 1;
@@ -345,6 +361,22 @@ namespace Turbo
 		/* Helpers */
 		FORCEINLINE UVec3 Size() const { return UVec3(width, height, depth);}
 		FORCEINLINE UVec2 Size2D() const { return UVec2(width, height);}
+	};
+
+	struct SamplerDesc
+	{
+		EFilter minFilter = EFilter::Nearest;
+		EFilter magFilter = EFilter::Nearest;
+		EFilter mipFilter = EFilter::Nearest;
+
+		EAddressMode addressMode = EAddressMode::Repeat;
+
+		Name name = Name::None();
+	};
+
+	struct Sampler
+	{
+		Name name = Name::None();
 	};
 
 	struct BufferDesc
@@ -484,6 +516,19 @@ namespace Turbo
 		DeviceSize size = 0;
 	};
 
+	struct CopyBufferToTextureInfo
+	{
+		THandle<Texture> texture = {};
+		THandle<Buffer> buffer = {};
+
+		DeviceSize bufOffset = 0;
+
+		UVec3 texOffset = 0;
+		UVec3 texExtent = 0;
+		u16 mipIdx = 0;
+		u16 arrayIdx = 0;
+	};
+
 	struct ColorAttachmentInfo 
 	{
 		THandle<Texture> texture = {};
@@ -543,12 +588,19 @@ namespace Turbo
 	{
 		switch (format)
 		{
-		case EPixFormat::RGBA8unorm:
-		case EPixFormat::RGBA8srgb:
-		case EPixFormat::BGRA8srgb:
+		case EPixFormat::RGBA8_unorm:
+		case EPixFormat::RGBA8_srgb:
+		case EPixFormat::BGRA8_srgb:
+		case EPixFormat::BC1:
+		case EPixFormat::BC3:
+		case EPixFormat::BC4:
+		case EPixFormat::BC5:
+		case EPixFormat::BC6:
+		case EPixFormat::BC7:
 			return true;
-		default:
-			break;
+		case EPixFormat::D32sfloat:
+			return false;
+		invalidDefaultCase;
 		}
 
 		return false;
@@ -558,16 +610,69 @@ namespace Turbo
 	{
 		switch (format)
 		{
+		case EPixFormat::RGBA8_unorm:
+		case EPixFormat::RGBA8_srgb:
+		case EPixFormat::BGRA8_srgb:
+		case EPixFormat::BC1:
+		case EPixFormat::BC3:
+		case EPixFormat::BC4:
+		case EPixFormat::BC5:
+		case EPixFormat::BC6:
+		case EPixFormat::BC7:
+			return false;
 		case EPixFormat::D32sfloat:
 			return true;
-		default:
-			break;
+		invalidDefaultCase;
 		}
 
 		return false;
 	}
 
+	constexpr u32 GetBitsPerPixel(EPixFormat format)
+	{
+		switch (format) 
+		{
+		case EPixFormat::RGBA8_unorm:
+		case EPixFormat::RGBA8_srgb:
+		case EPixFormat::BGRA8_srgb:
+		case EPixFormat::D32sfloat:
+			return 32;
+		case EPixFormat::BC3:
+		case EPixFormat::BC5:
+		case EPixFormat::BC6:
+		case EPixFormat::BC7:
+			return 8;
+		case EPixFormat::BC1:
+		case EPixFormat::BC4:
+			return 4;
+		invalidDefaultCase;
+		}
+
+		return 0;
+	}
+
+	constexpr u32 IsBlockFormat(EPixFormat format)
+	{
+		switch (format) 
+		{
+		case EPixFormat::RGBA8_unorm:
+		case EPixFormat::RGBA8_srgb:
+		case EPixFormat::BGRA8_srgb:
+		case EPixFormat::D32sfloat:
+			return false;
+		case EPixFormat::BC1:
+		case EPixFormat::BC3:
+		case EPixFormat::BC4:
+		case EPixFormat::BC5:
+		case EPixFormat::BC6:
+		case EPixFormat::BC7:
+			return true;
+		invalidDefaultCase;
+		}
+
+		return 0;
+	}
+
 	constexpr bool HasStencil(EPixFormat format) { return false; }
 	constexpr bool HasDepthOrStencil(EPixFormat format) { return HasDepth(format) || HasStencil(format); }
-
 } // namespace Turbo

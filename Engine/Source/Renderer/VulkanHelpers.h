@@ -19,6 +19,16 @@ namespace Turbo
 		return {.width = extent.x, .height = extent.y};
 	}
 
+	FORCEINLINE VkExtent3D ToVkExtent3D(const IVec3& extent)
+	{
+		return {.width = IntCast<u32>(extent.x), .height = IntCast<u32>(extent.y), .depth = IntCast<u32>(extent.z)};
+	}
+
+	FORCEINLINE VkExtent3D ToVkExtent3D(const UVec3& extent)
+	{
+		return {.width = extent.x, .height = extent.y, .depth = extent.z};
+	}
+
 	FORCEINLINE VkOffset3D ToVkOffset3D(const IVec3& offset)
 	{
 		return {.x = offset.x, .y = offset.y, .z = offset.z};
@@ -41,14 +51,43 @@ namespace Turbo
 		switch (format)
 		{
 		case EPixFormat::Undefined: return VK_FORMAT_UNDEFINED;
-		case EPixFormat::RGBA8unorm: return VK_FORMAT_R8G8B8A8_UNORM;
-		case EPixFormat::RGBA8srgb: return VK_FORMAT_R8G8B8A8_SRGB;
-		case EPixFormat::BGRA8srgb: return VK_FORMAT_B8G8R8A8_SRGB;
+		case EPixFormat::RGBA8_unorm: return VK_FORMAT_R8G8B8A8_UNORM;
+		case EPixFormat::RGBA8_srgb: return VK_FORMAT_R8G8B8A8_SRGB;
+		case EPixFormat::BGRA8_srgb: return VK_FORMAT_B8G8R8A8_SRGB;
 		case EPixFormat::D32sfloat: return VK_FORMAT_D32_SFLOAT;
+
+		case EPixFormat::BC1: return VK_FORMAT_BC1_RGB_SRGB_BLOCK;
+		case EPixFormat::BC3: return VK_FORMAT_BC3_SRGB_BLOCK;
+		case EPixFormat::BC4: return VK_FORMAT_BC4_UNORM_BLOCK;
+		case EPixFormat::BC5: return VK_FORMAT_BC5_UNORM_BLOCK;
+		case EPixFormat::BC6: return VK_FORMAT_BC6H_UFLOAT_BLOCK;
+		case EPixFormat::BC7: return VK_FORMAT_BC7_SRGB_BLOCK;
 		invalidDefaultCase;
 		}
 
 		return VK_FORMAT_UNDEFINED;
+	}
+
+	FORCEINLINE VkImageAspectFlagBits GetPixelFormatAspectFlags(EPixFormat format)
+	{
+		switch (format) 
+		{
+		case EPixFormat::RGBA8_unorm:
+		case EPixFormat::RGBA8_srgb:
+		case EPixFormat::BGRA8_srgb:
+		case EPixFormat::BC1:
+		case EPixFormat::BC3:
+		case EPixFormat::BC4:
+		case EPixFormat::BC5:
+		case EPixFormat::BC6:
+		case EPixFormat::BC7:
+			return VK_IMAGE_ASPECT_COLOR_BIT;
+		case EPixFormat::D32sfloat:
+			return VK_IMAGE_ASPECT_DEPTH_BIT;
+		invalidDefaultCase;
+		}
+
+		return {};
 	}
 
 	FORCEINLINE VkImageType ToVkImageType(ETexType type)
@@ -87,6 +126,32 @@ namespace Turbo
 		}
 
 		return VK_FILTER_NEAREST;
+	}
+
+	FORCEINLINE VkSamplerMipmapMode ToVkSamplerMipmapMode(EFilter filter)
+	{
+		switch (filter)
+		{
+		case EFilter::Nearest: return VK_SAMPLER_MIPMAP_MODE_NEAREST;
+		case EFilter::Linear: return VK_SAMPLER_MIPMAP_MODE_LINEAR;
+		invalidDefaultCase;
+		}
+
+		return VK_SAMPLER_MIPMAP_MODE_NEAREST;
+	}
+	
+	FORCEINLINE VkSamplerAddressMode ToVkSamplerAddressMode(EAddressMode addressMode)
+	{
+		switch (addressMode) 
+		{
+		case EAddressMode::Repeat: return VK_SAMPLER_ADDRESS_MODE_REPEAT;
+		case EAddressMode::MirroredRepeat: return VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT;
+		case EAddressMode::ClampToEdge: return VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+		case EAddressMode::ClampToBorder: return VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
+		invalidDefaultCase;
+		}
+
+		return VK_SAMPLER_ADDRESS_MODE_REPEAT;
 	}
 
 	FORCEINLINE VkPipelineBindPoint ToVkPipelineBindPoint(EBindPoint bindPoint)

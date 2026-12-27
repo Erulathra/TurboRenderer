@@ -23,6 +23,12 @@ namespace Turbo
 	}
 
 	template <typename T>
+	FORCEINLINE constexpr T Clamp(T x, T min, T max)
+	{
+		return Min( Max(min, x), max);
+	}
+
+	template <typename T>
 	FORCEINLINE constexpr T Floor(T x)
 	{
 		return floor(x);
