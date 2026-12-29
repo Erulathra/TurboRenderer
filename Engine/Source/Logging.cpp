@@ -6,8 +6,8 @@ void Turbo_LogImpl(LogVerbosity verbosity, const char* fileName, u32 lineNumber,
 	char messageBuffer[4096];
 
 	// TODO(SS): Move this to some logging system initialization.
-	static u64 firstLogTimeStamp = Turbo::GetRelativeTime();
-	const u64 logTimeStamp = Turbo::GetRelativeTime() - firstLogTimeStamp;
+	static u64 firstLogTimeStamp = Turbo::Platform::GetRelativeTime();
+	const u64 logTimeStamp = Turbo::Platform::GetRelativeTime() - firstLogTimeStamp;
 	char formattedTime[11] = "";
 	snprintf(formattedTime, arrayLen(formattedTime), "%10.4f", (double)logTimeStamp * (double)TE_NANO);
 

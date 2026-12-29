@@ -12,8 +12,6 @@ namespace Turbo
 	//                                       Memory
 	// ##################################################################################
 
-	void* AllocateProgramMemory(u64 size);
-
 	FORCEINLINE void MemSet(void* dst, u8 bits, u64 numBytes) { memset(dst, bits, numBytes); }
 	FORCEINLINE void MemZero(void* dst, u64 numBytes) { MemSet(dst, 0, numBytes); }
 	FORCEINLINE void Memcpy(void* dst, const void* src, u64 numBytes) { memcpy(dst, src, numBytes); }

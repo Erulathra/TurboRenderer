@@ -8,8 +8,8 @@ i32 main(i32 argc, char* argv[])
 	constexpr u64 transientSize = 2 * TE_GIBI;
 
 	// NOTE(SS): We don't need to free this allocation. It would be freed by OS after program shutdown.
-	void* permanentMemory = Turbo::AllocateProgramMemory(permanentSize);
-	void* transientMemory = Turbo::AllocateProgramMemory(transientSize);
+	void* permanentMemory = Turbo::Platform::AllocateProgramMemory(permanentSize);
+	void* transientMemory = Turbo::Platform::AllocateProgramMemory(transientSize);
 
 	Turbo::Engine engine = {};
 	engine.Init(permanentMemory, permanentSize, transientMemory, transientSize);

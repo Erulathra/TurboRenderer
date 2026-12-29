@@ -15,6 +15,7 @@
 		"Blit",
 		"blitting",
 		"DXGI",
+		"glfw",
 		"GLSL",
 		"glslang",
 		"ifndef",

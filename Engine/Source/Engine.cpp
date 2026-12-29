@@ -17,12 +17,13 @@ namespace Turbo
 		constexpr u64 ioArenaSize = 128 * TE_MEBI;
 		scratchArena.Init(transientMemory.Allocate(ioArenaSize), ioArenaSize);
 
-		TURBO_LOG(Log, "Initializing clocks. [RT: %luns, M: %luns]", GetRealTimeClockPrecision(), GetRelativeClockPrecision());
-		NameDB = String::InitNameDB(persistentMemory);
+		TURBO_LOG(Log, "Initializing clocks. [RT: %luns, M: %luns]", Platform::GetRealTimeClockPrecision(), Platform::GetRelativeClockPrecision());
+		nameDB = String::InitNameDB(persistentMemory);
 
 		/* Initialize Platform */
-		platformContext = PlatformInit(this);
-		check(platformContext);
+		platform = Platform::CreatePlatform(this);
+		check(platform);
+		platform->Init(this);
 
 		/* Initialize ImGui */
 		IMGUI_CHECKVERSION();
@@ -41,7 +42,7 @@ namespace Turbo
 		/* Initialize GPU */
 		gpu = GPUDevice::Create(this);
 		gpu->Init(this);
-		const UVec2 framebufferSize = GetFrameBufferSize(platformContext);
+		const UVec2 framebufferSize = platform->GetFrameBufferSize();
 		gpu->CreateSwapchain(framebufferSize);
 		gpu->ImGuiInit(this);
 
@@ -64,20 +65,20 @@ namespace Turbo
 		gpu->Shutdown(this);
 
 		/* ImGui */
-		ImGuiPlatformShutdown(platformContext);
+		platform->ImGuiPlatformShutdown();
 		ImGui::DestroyContext();
 
-		PlatformShutdown(platformContext);
+		platform->Shutdown();
 	}
 
 	bool Engine::Tick()
 	{
-		PlatformTick(platformContext, this);
+		platform->Tick(this);
 
 		// NOTE(SS): For now we are rendering on the main thread.
 		if (gpu->ShouldRecreateSwapchain())
 		{
-			const UVec2 framebufferSize = GetFrameBufferSize(platformContext);
+			const UVec2 framebufferSize = platform->GetFrameBufferSize();
 			gpu->RecreateSwapChain(framebufferSize);
 			graphics->ResizeFrameBuffer(gpu, framebufferSize);
 		}
@@ -85,7 +86,7 @@ namespace Turbo
 		/* ImGui */
 		{
 			gpu->ImGuiNewFrame();
-			ImGuiPlatformNewFrame(platformContext);
+			platform->ImGuiPlatformNewFrame();
 			ImGui::NewFrame();
 		}
 

@@ -33,8 +33,8 @@ namespace Turbo
 		Arena transientMemory = {};
 		Arena scratchArena = {};
 
-		void* NameDB = nullptr;
-		PlatformContext* platformContext = nullptr;
+		void* nameDB = nullptr;
+		Platform* platform = nullptr;
 		GPUDevice* gpu = nullptr;
 
 		Graphics* graphics = nullptr;

@@ -105,8 +105,8 @@ namespace Turbo
 				Buffer* uvBuffer = gpu->Access(mesh.uvBuffer);
 
 				// TODO(SS): remove me
-				static const u64 startTime = GetRealTime();
-				const fp32 time = (double)(GetRealTime() - startTime) / GetRealTimeClockPrecision() * TE_NANO;
+				static const u64 startTime = Platform::GetRealTime();
+				const fp32 time = (double)(Platform::GetRealTime() - startTime) / Platform::GetRealTimeClockPrecision() * TE_NANO;
 
 				const Mat4 projection = Mat4::Perspective(0.01f, 100.f, DegToRad(60.f), ((fp32)outputSize.x / outputSize.y));
 				const Mat4 camera = Mat4::LookAt(Vec3(0.f, -2.f, 1.f), Vec3::Zero(), Vec3::Up());

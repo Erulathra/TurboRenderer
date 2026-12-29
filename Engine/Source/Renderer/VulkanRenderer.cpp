@@ -306,7 +306,7 @@ namespace Turbo
 
 		/* Load compiled binary */
 		ByteView loadedFile = {};
-		check(LoadWholeFile(pathBuilder.CStr(), arena, loadedFile));
+		check(Platform::LoadWholeFile(pathBuilder.CStr(), arena, loadedFile));
 
 		/* Create shader module */
 		VkShaderModuleCreateInfo* shaderModuleCI = arena.Allocate<VkShaderModuleCreateInfo>();
@@ -338,7 +338,7 @@ namespace Turbo
 			/* Extensions names */
 			TStaticStack<const char*, 32> instanceExtensions;
 			u32 numWindowExtensions = 0;
-			const char** windowExtensionsNames = GetRequiredVulkanWindowExtensions(numWindowExtensions);
+			const char** windowExtensionsNames = Platform::GetRequiredVulkanWindowExtensions(numWindowExtensions);
 			for (u32 i = 0; i < numWindowExtensions; ++i)
 			{
 				instanceExtensions.Push(windowExtensionsNames[i]);
@@ -470,7 +470,7 @@ namespace Turbo
 				}
 			}
 			verify(queueFamilyFound);
-			verify(GetPhysicalDevicePresentationSupport(
+			verify(Platform::GetPhysicalDevicePresentationSupport(
 				gpuCtx->vkInstance, gpuCtx->vkPhysicalDevice, gpuCtx->graphicsQueueFamily
 			));
 		}
@@ -568,7 +568,7 @@ namespace Turbo
 
 		/* Obtain Surface */
 		{
-			vkCheck((VkResult)GetVulkanSurface(engine->platformContext, gpuCtx->vkInstance, gpuCtx->vkSurface));
+			vkCheck((VkResult)engine->platform->GetVulkanSurface(gpuCtx->vkInstance, gpuCtx->vkSurface));
 		}
 
 		/* Init VMA */
@@ -1107,7 +1107,7 @@ namespace Turbo
 			.CustomShaderVertCreateInfo = *vertexShader,
 			.CustomShaderFragCreateInfo = *fragmentShader,
 		};
-		ImGuiPlatformInitForVulkan(engine->platformContext);
+		engine->platform->ImGuiPlatformInitForVulkan();
 		ImGui_ImplVulkan_Init(&initInfo);
 	}
 

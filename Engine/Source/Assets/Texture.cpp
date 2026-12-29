@@ -109,7 +109,7 @@ namespace Turbo
 		engine->scratchArena.Clear();
 
 		ByteView data;
-		LoadWholeFile(path, engine->scratchArena, data);
+		Platform::LoadWholeFile(path, engine->scratchArena, data);
 
 		ByteReader byteReader(data);
 		const u32* ddsMagic = byteReader.Read<u32>();

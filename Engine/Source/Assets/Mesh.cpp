@@ -35,7 +35,7 @@ namespace Turbo
 
 		/* Load */
 		StringView data;
-		check(LoadWholeFileText(path, scratchArena, data));
+		check(Platform::LoadWholeFileText(path, scratchArena, data));
 
 		/* Parse */
 		auto* vertexLookUp = scratchArena.Allocate<TOpenHashMap<VertexId, u16, maxVertices>>();

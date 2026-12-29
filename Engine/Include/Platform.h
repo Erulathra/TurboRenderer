@@ -20,66 +20,56 @@ namespace Turbo
 	struct Arena;
 	struct Engine;
 
-	// NOTE(SS): Used for type safety, not to make this struct abstract.
-	struct PlatformContext { };
+	struct Platform 
+	{
+		void* context = nullptr;
 
-	/* Returns pointer to allocated context */
-	PlatformContext* PlatformInit(Engine* engine);
-	void PlatformShutdown(PlatformContext* ctx);
-	void PlatformTick(PlatformContext* ctx, Engine* engine);
+		/* Returns pointer to allocated context */
+		static Platform* CreatePlatform(Engine* engine);
+		static void* AllocateProgramMemory(u64 size);
 
-	/* Window */
-	UVec2 GetFrameBufferSize(PlatformContext* ctx);
+		void Init(Engine* engine);
+		void Shutdown();
+		void Tick(Engine* engine);
 
-	/* Vulkan */
-	const char** GetRequiredVulkanWindowExtensions(u32& extensionsCount);
-	bool GetPhysicalDevicePresentationSupport(VkInstance_T* vkInstance, VkPhysicalDevice_T* vkPhysicalDevice, u32 queueFamilyIndex);
-	i32 GetVulkanSurface(PlatformContext* ctx, VkInstance_T* vkInstance, VkSurfaceKHR_T*& outVkSurface);
+		/* Window */
+		UVec2 GetFrameBufferSize();
 
-	/* ImGUI */
-	void ImGuiPlatformInitForVulkan(PlatformContext* ctx);
-	void ImGuiPlatformShutdown(PlatformContext* ctx);
-	void ImGuiPlatformNewFrame(PlatformContext* ctx);
+		/* Vulkan */
+		static const char** GetRequiredVulkanWindowExtensions(u32& extensionsCount);
+		static bool GetPhysicalDevicePresentationSupport(VkInstance_T* vkInstance, VkPhysicalDevice_T* vkPhysicalDevice, u32 queueFamilyIndex);
+		i32 GetVulkanSurface(VkInstance_T* vkInstance, VkSurfaceKHR_T*& outVkSurface);
+
+		/* ImGUI */
+		void ImGuiPlatformInitForVulkan();
+		void ImGuiPlatformShutdown();
+		void ImGuiPlatformNewFrame();
+
+		/* Time (all returns in nanoseconds) */
+		static u64 GetRealTimeClockPrecision();
+		static u64 GetRelativeClockPrecision();
+		static u64 GetRealTime();
+		static u64 GetRelativeTime();
+
+		/* File */
+		static bool LoadWholeFile(const char* path, Arena& arena, ByteView& outData);
+		static bool LoadWholeFileText(const char* path, Arena& arena, struct StringView& outString);
+	};
+
 
 	// ##################################################################################
 	//                                   Common memory
 	// ##################################################################################
 
 	template <typename T>
-	constexpr T Align4(T value)
-	{
-		return (T)(((iPtr)value + 3) & ~3);
-	}
+	constexpr T Align4(T value) { return (T)(((iPtr)value + 3) & ~3); }
 
 	template <typename T>
-	constexpr T Align16(T value)
-	{
-		return (T)(((iPtr)value + 15) & ~15);
-	}
+	constexpr T Align16(T value) { return (T)(((iPtr)value + 15) & ~15); }
 
 	FORCEINLINE u64 AlignSize(u64 value, u64 alignment)
 	{
 		check(IsPowerOfTwo(alignment));
 		return (value + alignment - 1) & ~(alignment - 1);
 	}
-
-	// ##################################################################################
-	//                                        Time
-	// ##################################################################################
-
-	/* Returns time in nanoseconds */
-	u64 GetRealTimeClockPrecision();
-	/* Returns time in nanoseconds */
-	u64 GetRelativeClockPrecision();
-	/* Returns time in nanoseconds */
-	u64 GetRealTime();
-	/* Returns time in nanoseconds */
-	u64 GetRelativeTime();
-
-	// ##################################################################################
-	//                                        File
-	// ##################################################################################
-
-	bool LoadWholeFile(const char* path, Arena& arena, ByteView& outData);
-	bool LoadWholeFileText(const char* path, Arena& arena, struct StringView& outString);
 } // namespace Turbo
