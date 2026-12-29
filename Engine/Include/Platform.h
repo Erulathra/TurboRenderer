@@ -36,6 +36,11 @@ namespace Turbo
 	bool GetPhysicalDevicePresentationSupport(VkInstance_T* vkInstance, VkPhysicalDevice_T* vkPhysicalDevice, u32 queueFamilyIndex);
 	i32 GetVulkanSurface(PlatformContext* ctx, VkInstance_T* vkInstance, VkSurfaceKHR_T*& outVkSurface);
 
+	/* ImGUI */
+	void ImGuiPlatformInitForVulkan(PlatformContext* ctx);
+	void ImGuiPlatformShutdown(PlatformContext* ctx);
+	void ImGuiPlatformNewFrame(PlatformContext* ctx);
+
 	// ##################################################################################
 	//                                   Common memory
 	// ##################################################################################

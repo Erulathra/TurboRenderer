@@ -56,10 +56,10 @@ struct TStaticStack
 		return data[index];
 	}
 
-	FORCEINLINE T& First() { return (*this)[0]; }
-	FORCEINLINE const T& First() const { return (*this)[0]; }
-	FORCEINLINE T& Top() { return (*this)[size - 1]; }
-	FORCEINLINE const T& Top() const { return (*this)[size - 1]; }
+	FORCEINLINE T& First() { check(size > 0); return (*this)[0]; }
+	FORCEINLINE const T& First() const { check(size > 0); return (*this)[0]; }
+	FORCEINLINE T& Top() { check(size > 0); return (*this)[size - 1]; }
+	FORCEINLINE const T& Top() const { check(size > 0); return (*this)[size - 1]; }
 
 	/* Operators */
 	FORCEINLINE T& operator[](u32 index) { return At(index); }

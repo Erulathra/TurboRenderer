@@ -43,6 +43,11 @@ namespace Turbo
 		CommandBuffer* BeginImmediateSubmit();
 		void EndImmediateSubmit();
 
+		/* ImGui */
+		void ImGuiInit(Engine* engine);
+		void ImGuiNewFrame();
+		void ImGuiShutdown();
+
 		/* Resource management */
 		THandle<Texture> CreateTexture(const TextureDesc builder);
 		THandle<Sampler> CreateSampler(const SamplerDesc builder);
@@ -90,6 +95,8 @@ namespace Turbo
 
 		void BindIndexBuffer(THandle<Buffer> buffer, EIndexType indexType, DeviceSize offset = 0);
 		void DrawIndexed(const DrawIndexedInfo& drawIndexedInfo);
+
+		void RenderImGui();
 
 		void Dispatch(IVec3 groupCount);
 	};

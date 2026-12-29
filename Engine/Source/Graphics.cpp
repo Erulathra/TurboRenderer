@@ -1,3 +1,5 @@
+#include "imgui.h"
+
 #include "Graphics.h"
 #include "Assets/Mesh.h"
 #include "Assets/Texture.h"
@@ -62,19 +64,15 @@ namespace Turbo
 		gpu->Destroy(testSampler);
 	}
 
-	void Graphics::Render(Engine* engine)
+	void Graphics::Render(GPUDevice* gpu, CommandBuffer* cmd)
 	{
-		GPUDevice* gpu = engine->gpu;
-		CommandBuffer* commandBuffer = gpu->GetCommandBuffer();
-
-		UVec2 outputSize = gpu->Access(sdrSceneColorHandle)->Size2D();
 
 		/* Render rect */
-		commandBuffer->TextureBarrier(sdrSceneColorHandle, ETexState::Undefined, ETexState::RTVDSVWrite);
-		commandBuffer->TextureBarrier(depthTextureHandle, ETexState::Undefined, ETexState::RTVDSVWrite);
+		cmd->TextureBarrier(sdrSceneColorHandle, ETexState::Undefined, ETexState::RTVDSVWrite);
+		cmd->TextureBarrier(depthTextureHandle, ETexState::Undefined, ETexState::RTVDSVWrite);
 
 		{
-			commandBuffer->BeginRendering({
+			cmd->BeginRendering({
 				.numColorAttachments = 1,
 				.colorAttachments = {
 					{
@@ -92,14 +90,16 @@ namespace Turbo
 					.clearStencilValue = 0
 				}
 			});
-			commandBuffer->SetViewport({.size = outputSize});
-			commandBuffer->SetScissor({.size = outputSize});
 
-			commandBuffer->BindPipeline(testPipeline);
+			const UVec2 outputSize = gpu->Access(sdrSceneColorHandle)->Size2D();
+			cmd->SetViewport({.size = outputSize});
+			cmd->SetScissor({.size = outputSize});
+
+			cmd->BindPipeline(testPipeline);
 
 			/* Render cube */
 			{
-				commandBuffer->BindIndexBuffer(mesh.indexBuffer, EIndexType::u16);
+				cmd->BindIndexBuffer(mesh.indexBuffer, EIndexType::u16);
 
 				Buffer* vertexBuffer = gpu->Access(mesh.positionBuffer);
 				Buffer* uvBuffer = gpu->Access(mesh.uvBuffer);
@@ -122,19 +122,38 @@ namespace Turbo
 					.samplerId = testSampler.GetIndex(),
 				};
 
-				commandBuffer->PushConstants(MakeByteView(&pushConstants));
-				commandBuffer->DrawIndexed({.indexCount = mesh.indexCount});
+				cmd->PushConstants(MakeByteView(&pushConstants));
+				cmd->DrawIndexed({.indexCount = mesh.indexCount});
 			}
 
-			commandBuffer->EndRendering();
+			cmd->EndRendering();
 		}
 
 		/* blit sdrSceneColor  to presentTexture */
 		THandle<Texture> presentTexture = gpu->GetPresentTexture();
-		commandBuffer->TextureBarrier(sdrSceneColorHandle, ETexState::RTVDSVWrite, ETexState::TransferSrc);
-		commandBuffer->TextureBarrier(presentTexture, ETexState::Undefined, ETexState::TransferDst);
-		commandBuffer->BlitWholeTexture(sdrSceneColorHandle, presentTexture, EFilter::Nearest);
-		commandBuffer->TextureBarrier(presentTexture, ETexState::TransferDst, ETexState::Present);
+		cmd->TextureBarrier(sdrSceneColorHandle, ETexState::RTVDSVWrite, ETexState::TransferSrc);
+		cmd->TextureBarrier(presentTexture, ETexState::Undefined, ETexState::TransferDst);
+		cmd->BlitWholeTexture(sdrSceneColorHandle, presentTexture, EFilter::Nearest);
+		cmd->TextureBarrier(presentTexture, ETexState::TransferDst, ETexState::AllRTVDSV);
+
+		/* Render ImGui*/
+		{
+			ImGui::Render();
+			cmd->BeginRendering({
+				.numColorAttachments = 1,
+				.colorAttachments = {
+					{
+						.texture = presentTexture,
+						.loadOp = ELoadOp::Load,
+						.storeOp = EStoreOp::Store,
+					},
+				}
+			});
+			cmd->RenderImGui();
+			cmd->EndRendering();
+		}
+
+		cmd->TextureBarrier(presentTexture, ETexState::AllRTVDSV, ETexState::Present);
 	}
 
 	void Graphics::ResizeFrameBuffer(GPUDevice* gpu, UVec2 newSize)

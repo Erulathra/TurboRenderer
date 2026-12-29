@@ -1,9 +1,8 @@
-#include "Engine.h"
+#include "imgui.h"
 
-#include "DataStructures/HashMap.h"
+#include "Engine.h"
 #include "Graphics.h"
 #include "Renderer/Renderer.h"
-
 #include "String.h"
 
 namespace Turbo
@@ -21,15 +20,32 @@ namespace Turbo
 		TURBO_LOG(Log, "Initializing clocks. [RT: %luns, M: %luns]", GetRealTimeClockPrecision(), GetRelativeClockPrecision());
 		NameDB = String::InitNameDB(persistentMemory);
 
+		/* Initialize Platform */
 		platformContext = PlatformInit(this);
 		check(platformContext);
 
-		const UVec2 framebufferSize = GetFrameBufferSize(platformContext);
+		/* Initialize ImGui */
+		IMGUI_CHECKVERSION();
+		ImGui::CreateContext();
+		ImGuiIO& imGuiIO = ImGui::GetIO();
+		imGuiIO.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_DockingEnable;
+		imGuiIO.IniFilename = "Content/Saved/ImGui.ini";
 
+		ImGuiStyle& style = ImGui::GetStyle();
+		ImGui::StyleColorsDark(&style);
+		style.FrameRounding = 3.f;
+		style.GrabRounding = 3.f;
+		style.WindowRounding = 3.f;
+		style.WindowBorderSize = 0.f;
+
+		/* Initialize GPU */
 		gpu = GPUDevice::Create(this);
 		gpu->Init(this);
+		const UVec2 framebufferSize = GetFrameBufferSize(platformContext);
 		gpu->CreateSwapchain(framebufferSize);
+		gpu->ImGuiInit(this);
 
+		/* Initialize graphics */
 		graphics = Graphics::Create(this);
 		graphics->Init(this, gpu, framebufferSize);
 
@@ -40,9 +56,16 @@ namespace Turbo
 	{
 		TURBO_LOG(Log, "Shutting down Turbo::Engine.");
 
+		gpu->WaitGPUIdle();
+
 		graphics->Shutdown(this);
 
+		gpu->ImGuiShutdown();
 		gpu->Shutdown(this);
+
+		/* ImGui */
+		ImGuiPlatformShutdown(platformContext);
+		ImGui::DestroyContext();
 
 		PlatformShutdown(platformContext);
 	}
@@ -59,9 +82,20 @@ namespace Turbo
 			graphics->ResizeFrameBuffer(gpu, framebufferSize);
 		}
 
+		/* ImGui */
+		{
+			gpu->ImGuiNewFrame();
+			ImGuiPlatformNewFrame(platformContext);
+			ImGui::NewFrame();
+		}
+
+		/* TODO(SS): Remove me */
+		ImGui::ShowDemoWindow();
+
 		if (gpu->BeginRenderFrame())
 		{
-			graphics->Render(this);
+			CommandBuffer* cmd = gpu->GetCommandBuffer();
+			graphics->Render(gpu, cmd);
 			gpu->EndRenderFrame();
 		}
 

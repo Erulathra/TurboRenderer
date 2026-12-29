@@ -8,6 +8,8 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 
+#include "backends/imgui_impl_glfw.h"
+
 #include "volk.h"
 #include "GLFW/glfw3.h"
 
@@ -237,6 +239,22 @@ namespace Turbo
 	{
 		LinuxPlatformCtx* linuxCtx = ToLinuxCtx(ctx);
 		return glfwCreateWindowSurface(vkInstance, linuxCtx->glfwWindow, nullptr, &outVkSurface);
+	}
+
+	void ImGuiPlatformInitForVulkan(PlatformContext* ctx) 
+	{
+		LinuxPlatformCtx* linuxCtx = ToLinuxCtx(ctx);
+		ImGui_ImplGlfw_InitForVulkan(linuxCtx->glfwWindow, true);
+	}
+
+	void ImGuiPlatformShutdown(PlatformContext* ctx) 
+	{
+		ImGui_ImplGlfw_Shutdown();
+	}
+
+	void ImGuiPlatformNewFrame(PlatformContext* ctx) 
+	{
+		ImGui_ImplGlfw_NewFrame();
 	}
 
 	const char** GetRequiredVulkanWindowExtensions(u32& extensionsCount)

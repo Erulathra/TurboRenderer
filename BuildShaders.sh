@@ -11,6 +11,10 @@ shaders=(
    TestShader.glsl.comp
    TestShader.glsl.vert
    TestShader.glsl.frag
+
+   # ImGui
+   ImGui/ImGui.glsl.frag
+   ImGui/ImGui.glsl.vert
 )
 
 while getopts "hr" opt; do
@@ -30,9 +34,16 @@ else
 
    for file in ${shaders[@]}; do
       file_path=$(realpath $base_path/$file)
-      file_output_path=$(realpath $output_path/$file.spv)
+      file_output_path=$(realpath -m $output_path/$file.spv)
 
-      echo "Building: $file"
+      # echo "Building: $file"
+      echo "Building: $file_output_path"
+
+      # Create directory structure if don't exists
+      file_output_dir=$(dirname $file_output_path)
+      if [ ! -d $file_output_dir ]; then
+         mkdir -p $file_output_dir
+      fi
 
       build_args=""
 

@@ -6,6 +6,7 @@ namespace Turbo
 {
 	struct Buffer;
 	struct GPUDevice;
+	struct CommandBuffer;
 	struct Pipeline;
 	struct Sampler;
 	struct Texture;
@@ -27,7 +28,7 @@ namespace Turbo
 		void Init(Engine* engine, GPUDevice* gpu, UVec2 frameBufferSize);
 		void Shutdown(Engine* engine);
 
-		void Render(Engine* engine);
+		void Render(GPUDevice* gpu, CommandBuffer* cmd);
 		void ResizeFrameBuffer(GPUDevice* gpu, UVec2 newSize);
 	};
 }
