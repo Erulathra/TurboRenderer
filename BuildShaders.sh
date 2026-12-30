@@ -8,13 +8,10 @@ output_path="./Content/Shaders"
 
 # Add shaders to compile
 shaders=(
-   TestShader.glsl.comp
-   TestShader.glsl.vert
-   TestShader.glsl.frag
+   "TestShader.hlsl"
 
-   # ImGui
-   ImGui/ImGui.glsl.frag
-   ImGui/ImGui.glsl.vert
+   "ImGui/ImGui.vert.hlsl"
+   "ImGui/ImGui.frag.hlsl"
 )
 
 while getopts "hr" opt; do
@@ -32,9 +29,10 @@ else
       mkdir $output_path
    fi
 
-   for file in ${shaders[@]}; do
-      file_path=$(realpath $base_path/$file)
-      file_output_path=$(realpath -m $output_path/$file.spv)
+   for shader_file in ${shaders[@]}; do
+      file_path=$(realpath $base_path/$shader_file)
+      shader_name=${shader_file%.hlsl}
+      file_output_path=$(realpath -m $output_path/$shader_name.spv)
 
       # echo "Building: $file"
       echo "Building: $file_output_path"
@@ -47,20 +45,18 @@ else
 
       build_args=""
 
+      # handle debug/release modes
       if [ $release_mode = true ]; then
-         build_args="-g0"
+         build_args="$build_args -O3"
       else
-         build_args="-gVS -Od"
+         build_args="$build_args -Od -Zi -fspv-debug=vulkan-with-source"
       fi
+
+      # add typical arguments
+      build_args="$build_args -spirv -T lib_6_6 -WX -Zpc -fspv-target-env=vulkan1.3 -fvk-use-scalar-layout"
 
       # Build shader
-      glslangValidator -V --target-env vulkan1.3 "$file_path" -o "$file_output_path" $build_args
+      dxc "$file_path" -Fo "$file_output_path" $build_args
       compile_result=$?
-
-      # In release mode optimize spir-v
-      if [ $release_mode = true -a $compile_result -eq 0 ]; then
-         echo "Optimizing: $file"
-         spirv-opt -O $file_output_path -o $file_output_path
-      fi
    done
 fi

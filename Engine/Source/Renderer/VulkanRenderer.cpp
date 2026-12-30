@@ -495,6 +495,7 @@ namespace Turbo
 			VkPhysicalDeviceFeatures vk10Features = {
 				.fillModeNonSolid = true,
 				.samplerAnisotropy = true,
+				.shaderInt64 = true,
 			};
 
 			VkPhysicalDeviceVulkan12Features vk12Features = {
@@ -1083,8 +1084,8 @@ namespace Turbo
 		const Texture* texture = Access(gpuCtx->swapchainImages.First());
 		const VkFormat swapchainImageFormat = ToVkFormat(texture->format);
 
-		VkShaderModuleCreateInfo* vertexShader = LoadShader(engine->persistentMemory, "ImGui/ImGui.glsl.vert");
-		VkShaderModuleCreateInfo* fragmentShader = LoadShader(engine->persistentMemory, "ImGui/ImGui.glsl.frag");
+		VkShaderModuleCreateInfo* vertexShader = LoadShader(engine->persistentMemory, "ImGui/ImGui.vert");
+		VkShaderModuleCreateInfo* fragmentShader = LoadShader(engine->persistentMemory, "ImGui/ImGui.frag");
 
 		ImGui_ImplVulkan_InitInfo initInfo = {
 			.Instance = gpuCtx->vkInstance,
@@ -1403,7 +1404,7 @@ namespace Turbo
 				.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
 				.pNext = loadedShader,
 				.stage = ToVkShaderStageFlags(shaderStage.stage),
-				.pName = "main"
+				.pName = shaderStage.shaderEntryPoint.stringLookUp
 			};
 		}
 

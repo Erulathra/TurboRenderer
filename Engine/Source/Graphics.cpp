@@ -33,8 +33,8 @@ namespace Turbo
 				.blendStates = {BlendState::NoBlending()},
 				.numShaderStages = 2,
 				.shaderStates = {
-					{EShaderStage::Vertex, Name("TestShader.glsl.vert")},
-					{EShaderStage::Fragment, Name("TestShader.glsl.frag")},
+					{EShaderStage::Vertex, Name("TestShader"), Name("MainVS")},
+					{EShaderStage::Fragment, Name("TestShader"), Name("MainPS")},
 				},
 				.name = Name("TestShader")
 			});

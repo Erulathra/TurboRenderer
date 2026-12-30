@@ -10,14 +10,19 @@
 	"[shellscript]": {"editor.insertSpaces": true, "editor.tabSize": 3},
 	"[markdown]":    {"editor.insertSpaces": true, "editor.tabSize": 2},
 
+	/* Shader Validator */
+	"shader-validator.hlsl.spirv": true,
+
 	/* spell checker */
 	"cSpell.words": [
+		"Bindless",
 		"Blit",
 		"blitting",
 		"DXGI",
 		"glfw",
 		"GLSL",
 		"glslang",
+		"hlsl",
 		"ifndef",
 		"ivec",
 		"spir",

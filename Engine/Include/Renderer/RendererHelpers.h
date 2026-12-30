@@ -416,6 +416,7 @@ namespace Turbo
 	{
 		EShaderStage stage = EShaderStage::Fragment;
 		Name shaderPath = Name::None();
+		Name shaderEntryPoint = Name::None();
 	};
 
 	struct BlendState
