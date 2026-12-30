@@ -13,6 +13,8 @@
 #include "volk.h"
 #include "GLFW/glfw3.h"
 
+#include "PlatformLinuxHelpers.h"
+
 #include "DataStructures/Arena.h"
 #include "Engine.h"
 #include "String.h"
@@ -22,6 +24,12 @@
 
 namespace Turbo
 {
+	struct LinuxPlatformCtx
+	{
+		GLFWwindow* glfwWindow = nullptr;
+		Vec2 lastMousePos = {};
+	};
+
 	namespace
 	{
 		// NOTE(SS): this is not thread safe. It only handles main thread signals interrupts.
@@ -39,14 +47,14 @@ namespace Turbo
 		void WindowCloseCallback(GLFWwindow* window)
 		{
 			Engine* engine = (Engine*)glfwGetWindowUserPointer(window);
-			engine->PushEvent(EventType::WindowClose, {});
+			engine->PushEvent(EEventType::WindowClose, {});
 		}
 
 		void WindowResizeCallback(GLFWwindow* window, i32 width, i32 height)
 		{
 			Engine* engine = (Engine*)glfwGetWindowUserPointer(window);
 			engine->PushEvent(
-				EventType::WindowResize,
+				EEventType::WindowResize,
 				{
 					.windowResize = {
 						.newWindowSize = engine->platform->GetFrameBufferSize(),
@@ -54,12 +62,69 @@ namespace Turbo
 				}
 			);
 		}
-	}
 
-	struct LinuxPlatformCtx
-	{
-		GLFWwindow* glfwWindow = nullptr;
-	};
+		void KeyCallback(GLFWwindow* window, i32 key, i32 scancode, i32 action, i32 mods)
+		{
+			Engine* engine = (Engine*)glfwGetWindowUserPointer(window);
+			engine->PushEvent(
+				EEventType::Key,
+				{
+					.key = {
+						.key = ToTurboKey(key),
+						.action = ToTurboKeyAction(action),
+						.modifier = ToTurboKeyMod(mods),
+					},
+				}
+			);
+		}
+
+		void MouseButtonCallback(GLFWwindow* window, int button, int action, int mods)
+		{
+			Engine* engine = (Engine*)glfwGetWindowUserPointer(window);
+			engine->PushEvent(
+				EEventType::Key,
+				{
+					.key = {
+						.key = ToTurboMouseButton(button),
+						.action = ToTurboKeyAction(action),
+						.modifier = ToTurboKeyMod(mods),
+					},
+				}
+			);
+		}
+
+		void CursorPosCallback(GLFWwindow* window, double posX, double posY)
+		{
+			Engine* engine = (Engine*)glfwGetWindowUserPointer(window);
+			LinuxPlatformCtx* ctx = GetLinuxCtx(engine->platform->context);
+
+			const Vec2 newPos = Vec2(posX, posY);
+			const Vec2 oldPos = ctx->lastMousePos;
+			const Vec2 delta = newPos - oldPos;
+			ctx->lastMousePos = newPos;
+
+			engine->PushEvent(
+				EEventType::Mouse,
+				{
+					.mouse = {
+						.position = newPos,
+						.delta = delta,
+					},
+				}
+			);
+		}
+
+		void ScrollCallback(GLFWwindow* window, double posX, double posY)
+		{
+			Engine* engine = (Engine*)glfwGetWindowUserPointer(window);
+			engine->PushEvent(
+				EEventType::Scroll,
+				{
+					.scroll{.delta = Vec2(posX, posY)},
+				}
+			);
+		}
+	}
 
 	Platform* Platform::CreatePlatform(Engine* engine)
 	{
@@ -110,6 +175,10 @@ namespace Turbo
 		/* Setup callbacks */
 		glfwSetWindowCloseCallback(linuxCtx->glfwWindow, WindowCloseCallback);
 		glfwSetWindowSizeCallback(linuxCtx->glfwWindow, WindowResizeCallback);
+		glfwSetKeyCallback(linuxCtx->glfwWindow, KeyCallback);
+		glfwSetMouseButtonCallback(linuxCtx->glfwWindow, MouseButtonCallback);
+		glfwSetCursorPosCallback(linuxCtx->glfwWindow, CursorPosCallback);
+		glfwSetScrollCallback(linuxCtx->glfwWindow, ScrollCallback);
 	}
 
 	void Platform::Shutdown() 
@@ -134,7 +203,7 @@ namespace Turbo
 			switch (signal)
 			{
 			case SIGINT:
-				engine->PushEvent(EventType::Sigint, {});
+				engine->PushEvent(EEventType::Sigint, {});
 				break;
 
 			default:

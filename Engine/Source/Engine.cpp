@@ -118,33 +118,68 @@ namespace Turbo
 		ImGui::End();
 	}
 
-	void Engine::PushEvent(EventType type, const EventData& eventData)
+	void Engine::PushEvent(EEventType type, const EventData& eventData)
 	{
 		// NOTE(SS): For now we don't need event queue. I will just fire event ad hoc.
 		OnEvent(type, eventData);
 	}
 
-	void Engine::OnEvent(EventType type, const EventData& eventData)
+	void Engine::OnEvent(EEventType type, const EventData& data)
 	{
 		switch (type)
 		{
-		case EventType::Sigint:
+		case EEventType::Sigint:
 			TURBO_LOG(Log, "SIGINT signaled. Requesting shutdown.");
 			shouldTick = false;
 			break;
-		case EventType::WindowClose:
+		case EEventType::WindowClose:
 			TURBO_LOG(Log, "Window closed. Requesting shutdown.");
 			shouldTick = false;
 			break;
-		case EventType::WindowResize:
+		case EEventType::WindowResize:
+		{
+			const UVec2 newSize = data.windowResize.newWindowSize;
+			if (gpu->GetSurfaceSize() != newSize)
 			{
-				const UVec2 newSize = eventData.windowResize.newWindowSize;
-				if (gpu->GetSurfaceSize() != newSize)
-				{
-					gpu->RequestSwapchainResize();
-				}
-				break;
+				gpu->RequestSwapchainResize();
 			}
+			break;
+		}
+#if 0 // Input debugging
+		case EEventType::Key:
+		{
+			MakeInlineStringBuilder(msgBuilder, 512);
+			Input::ModsToString(data.key.modifier, msgBuilder);
+			msgBuilder.AppendNul();
+
+			TURBO_LOG(
+				Log,
+				"Keyboard Event: %s, %s, (%s)",
+				Input::KeyToString(data.key.key),
+				Input::ActionToString(data.key.action),
+				msgBuilder.CStr()
+			);
+			break;
+		}
+		case EEventType::Scroll:
+		{
+			TURBO_LOG(Log, "Scroll: (%f, %f)", data.scroll.delta.x, data.scroll.delta.y);
+		}
+#if 0
+		case EEventType::Mouse:
+		{
+			TURBO_LOG(
+				Log,
+				"Mouse: Pos(%f, %f) Delta:(%f, %f)",
+				data.mouse.position.x,
+				data.mouse.position.x,
+				data.mouse.delta.x,
+				data.mouse.delta.y
+			);
+			break;
+		}
+#endif
+#endif
 		default:
 			break;
 		}

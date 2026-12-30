@@ -2,6 +2,7 @@ set(ENGINE_TARGET_NAME TurboEngine)
 
 set(SOURCE_FILES
 	Source/Engine.cpp
+	Source/Input.cpp
 	Source/Logging.cpp
 	Source/String.cpp
 	Source/Graphics.cpp

@@ -284,6 +284,34 @@ namespace Turbo
 		}
 	};
 
+	namespace String 
+	{
+		template<typename TEnum, typename TFunc>
+		void EnumFlagsToString(StringBuilder& builder, TEnum flags, const TFunc&& enumToString)
+		{
+			static_assert(sizeof(TEnum) <= sizeof(u32), "For now this method only support < u32 bit flags");
+
+			if ((u32)flags == 0)
+			{
+				builder.AppendString("None");
+				return;
+			}
+
+			while ((u32)flags != 0) 
+			{
+				const u32 modIndex = CountTrailingZeros((u32)flags);
+				const u32 flag = (1 << modIndex);
+				flags &= (TEnum)~flag;
+
+				builder.AppendString(Invoke(enumToString, ((TEnum)flag)));
+				builder.AppendChar('|');
+			}
+
+			// Chop trailing "|"
+			builder.ChopRight(1);
+		}
+	}
+
 	struct Name
 	{
 		const char* stringLookUp = nullptr;
