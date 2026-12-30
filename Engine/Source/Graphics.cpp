@@ -64,9 +64,8 @@ namespace Turbo
 		gpu->Destroy(testSampler);
 	}
 
-	void Graphics::Render(GPUDevice* gpu, CommandBuffer* cmd)
+	void Graphics::Render(Engine* engine, GPUDevice* gpu, CommandBuffer* cmd)
 	{
-
 		/* Render rect */
 		cmd->TextureBarrier(sdrSceneColorHandle, ETexState::Undefined, ETexState::RTVDSVWrite);
 		cmd->TextureBarrier(depthTextureHandle, ETexState::Undefined, ETexState::RTVDSVWrite);
@@ -104,13 +103,9 @@ namespace Turbo
 				Buffer* vertexBuffer = gpu->Access(mesh.positionBuffer);
 				Buffer* uvBuffer = gpu->Access(mesh.uvBuffer);
 
-				// TODO(SS): remove me
-				static const u64 startTime = Platform::GetRealTime();
-				const fp32 time = (double)(Platform::GetRealTime() - startTime) / Platform::GetRealTimeClockPrecision() * TE_NANO;
-
 				const Mat4 projection = Mat4::Perspective(0.01f, 100.f, DegToRad(60.f), ((fp32)outputSize.x / outputSize.y));
 				const Mat4 camera = Mat4::LookAt(Vec3(0.f, -2.f, 1.f), Vec3::Zero(), Vec3::Up());
-				const Mat4 model = Mat4::Rotation(Quat::FromAxisAngle(time / 3.f, Vec3::Up()));
+				const Mat4 model = Mat4::Rotation(Quat::FromAxisAngle(engine->clocks.timeSeconds / 3.f, Vec3::Up()));
 
 				const Mat4 matrix = projection * camera * model;
 

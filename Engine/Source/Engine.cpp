@@ -17,8 +17,8 @@ namespace Turbo
 		constexpr u64 ioArenaSize = 128 * TE_MEBI;
 		scratchArena.Init(transientMemory.Allocate(ioArenaSize), ioArenaSize);
 
-		TURBO_LOG(Log, "Initializing clocks. [RT: %luns, M: %luns]", Platform::GetRealTimeClockPrecision(), Platform::GetRelativeClockPrecision());
 		nameDB = String::InitNameDB(persistentMemory);
+		clocks.Init(this);
 
 		/* Initialize Platform */
 		platform = Platform::CreatePlatform(this);
@@ -74,6 +74,7 @@ namespace Turbo
 	bool Engine::Tick()
 	{
 		platform->Tick(this);
+		clocks.Tick(this);
 
 		// NOTE(SS): For now we are rendering on the main thread.
 		if (gpu->ShouldRecreateSwapchain())
@@ -90,17 +91,31 @@ namespace Turbo
 			ImGui::NewFrame();
 		}
 
-		/* TODO(SS): Remove me */
-		ImGui::ShowDemoWindow();
+		if (editorMode)
+		{
+			TickEditor();
+		}
 
 		if (gpu->BeginRenderFrame())
 		{
 			CommandBuffer* cmd = gpu->GetCommandBuffer();
-			graphics->Render(gpu, cmd);
+			graphics->Render(this, gpu, cmd);
 			gpu->EndRenderFrame();
 		}
 
 		return shouldTick;
+	}
+
+	void Engine::TickEditor() 
+	{
+		ImGui::Begin("Turbo");
+
+		ImGui::Text("Welcome in Turbo Renderer!");
+		ImGui::LabelText("Time", "%f", clocks.unscaledTimeSeconds);
+		ImGui::LabelText("DT", "%f (%4.0f fps)", clocks.unscaledDeltaTime, 1. / clocks.unscaledDeltaTime);
+		ImGui::LabelText("AvgDT", "%f (%4.0f fps)", clocks.unscaledSmoothDeltaTime, 1. / clocks.unscaledSmoothDeltaTime);
+		
+		ImGui::End();
 	}
 
 	void Engine::PushEvent(EventType type, const EventData& eventData)
@@ -133,5 +148,36 @@ namespace Turbo
 		default:
 			break;
 		}
+	}
+
+	void Clocks::Init(Engine* engine) 
+	{
+		TURBO_LOG(Log, "Initializing clocks. [RT: %luns, M: %luns]", Platform::GetRealTimeClockPrecision(), Platform::GetRelativeClockPrecision());
+		*this = {};
+
+		engineStart = Platform::GetRelativeTime();
+	}
+
+	void Clocks::Tick(Engine* engine) 
+	{
+		const u64 currentTime = Platform::GetRelativeTime();
+		if (lastTick == 0)
+		{
+			lastTick = currentTime;
+		}
+
+		const u64 deltaEngineStart = currentTime - engineStart;
+		const u64 deltaLastTick = currentTime - lastTick;
+		
+		unscaledTimeSeconds = (fp64)deltaEngineStart * TE_NANO;
+		unscaledDeltaTime = (fp64)deltaLastTick * TE_NANO;
+		unscaledSmoothDeltaTime = (smoothingFactor * unscaledSmoothDeltaTime) + ((1.f - smoothingFactor) * unscaledDeltaTime);
+
+		// TODO(SS): Implement time scaling
+		timeSeconds = unscaledTimeSeconds;
+		deltaTime = unscaledDeltaTime;
+		smoothDeltaTime = unscaledSmoothDeltaTime;
+
+		lastTick = currentTime;
 	}
 } // namespace Turbo

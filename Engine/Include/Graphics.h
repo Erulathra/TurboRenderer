@@ -28,7 +28,7 @@ namespace Turbo
 		void Init(Engine* engine, GPUDevice* gpu, UVec2 frameBufferSize);
 		void Shutdown(Engine* engine);
 
-		void Render(GPUDevice* gpu, CommandBuffer* cmd);
+		void Render(Engine* engine, GPUDevice* gpu, CommandBuffer* cmd);
 		void ResizeFrameBuffer(GPUDevice* gpu, UVec2 newSize);
 	};
 }
