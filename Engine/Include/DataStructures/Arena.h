@@ -6,6 +6,9 @@ namespace Turbo
 {
 	struct Arena
 	{
+		//     [##########|      ]
+		// allocation    top    tip
+
 		void* allocation = nullptr;
 		void* top = nullptr;
 		void* tip = nullptr;
@@ -29,7 +32,9 @@ namespace Turbo
 			return arena;
 		}
 
-		u64 Size() const { return (u8*)tip - (u8*)Align16(top); }
+		FORCEINLINE u64 Allocated() const { return (u8*)Align16(top) - (u8*)allocation; }
+		FORCEINLINE u64 Remaining() const { return (u8*)tip - (u8*)Align16(top); }
+		FORCEINLINE u64 Capacity() const { return (u8*)tip - (u8*)allocation; }
 
 		template<typename T>
 		T* Allocate()

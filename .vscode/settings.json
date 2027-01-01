@@ -25,6 +25,8 @@
 		"hlsl",
 		"ifndef",
 		"ivec",
+		"KIBI",
+		"MEBI",
 		"spir",
 		"spirv",
 		"swapchain",

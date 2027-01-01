@@ -117,10 +117,37 @@ namespace Turbo
 	{
 		ImGui::Begin("Turbo");
 
-		ImGui::Text("Welcome in Turbo Renderer!");
-		ImGui::LabelText("Time", "%f", clocks.unscaledTimeSeconds);
-		ImGui::LabelText("DT", "%f (%4.0f fps)", clocks.unscaledDeltaTime, 1. / clocks.unscaledDeltaTime);
-		ImGui::LabelText("AvgDT", "%f (%4.0f fps)", clocks.unscaledSmoothDeltaTime, 1. / clocks.unscaledSmoothDeltaTime);
+		/* Frame timings */
+		{
+			ImGui::SeparatorText("Frame profiler");
+			ImGui::Text("Time:  %f", clocks.unscaledTimeSeconds);
+			ImGui::Text("DT:    %f (%4.0f fps)", clocks.unscaledDeltaTime, 1. / clocks.unscaledDeltaTime);
+			ImGui::Text("AvgDT: %f (%4.0f fps)", clocks.unscaledSmoothDeltaTime, 1. / clocks.unscaledSmoothDeltaTime);
+		}
+
+		/* Memory */
+		{
+			ImGui::SeparatorText("Memory");
+
+			MakeInlineStringBuilder(stringBuilder, 512);
+
+			const u32 persistentCapacity = persistentMemory.Capacity() / TE_MEBI;
+			const u32 persistentSize = persistentMemory.Allocated() / TE_MEBI;
+			const fp32 persistentFraction = (fp64)persistentMemory.Allocated() / (fp64)persistentMemory.Capacity();
+
+			stringBuilder.AppendStringf("P: [%iMiB / %iMiB]", persistentSize, persistentCapacity);
+			stringBuilder.AppendNul();
+			ImGui::ProgressBar(persistentFraction, ImVec2(0, 0), stringBuilder.CStr());
+
+			const u32 transientCapacity = transientMemory.Capacity() / TE_MEBI;
+			const u32 transientSize = transientMemory.Allocated() / TE_MEBI;
+			const fp32 transientFraction = (fp64)transientMemory.Allocated() / (fp64)transientMemory.Capacity();
+
+			stringBuilder.Clear();
+			stringBuilder.AppendStringf("T: [%iMiB / %iMiB]", transientSize, transientCapacity);
+			stringBuilder.AppendNul();
+			ImGui::ProgressBar(transientFraction, ImVec2(0, 0), stringBuilder.CStr());
+		}
 		
 		ImGui::End();
 	}

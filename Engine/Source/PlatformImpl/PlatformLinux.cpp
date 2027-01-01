@@ -311,7 +311,7 @@ namespace Turbo
 			{
 				const u64 fileSize = statBuffer.st_size;
 				const u64 bufferSize = AlignSize(statBuffer.st_size, 4);
-				if (bufferSize <= arena.Size())
+				if (bufferSize <= arena.Remaining())
 				{
 					outData.data = (u8*)arena.Allocate(bufferSize);
 					outData.size = fileSize;

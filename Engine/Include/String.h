@@ -35,6 +35,22 @@ namespace Turbo
 		bool StrToUint(CString str, u64 size, u64& outInt);
 		bool StrToInt(CString str, u64 size, i64& outInt);
 		bool StrToFloat(CString str, u64 size, fp32& outFloat);
+
+		FORCEINLINE i32 VPrintf(char* buf, u64 bufSize, CString fmt, va_list& args)
+		{
+			return vsnprintf(buf, bufSize, fmt, args);
+		}
+
+		TURBO_ATTRIBUTE_PRINTF(3, 4)
+		inline i32 Printf(char* buf, u64 bufSize, CString fmt, ...)
+		{
+			va_list args;
+			va_start(args, fmt);
+			u64 finalSize = VPrintf(buf, bufSize, fmt, args);
+			va_end(args);
+
+			return finalSize;
+		}
 	}
 
 	// ##################################################################################
@@ -252,6 +268,21 @@ namespace Turbo
 		u64 AppendString(CString str)
 		{
 			return AppendString(StringView::Create(str));
+		}
+
+		TURBO_ATTRIBUTE_PRINTF(2, 3)
+		u64 AppendStringf(LiteralString fmt, ...)
+		{
+			char* startPtr = data + size;
+
+			va_list args;
+			va_start(args, fmt);
+			const u64 appendedSize = String::VPrintf(startPtr, capacity - size, fmt, args);
+			check(appendedSize >= 0);
+			va_end(args);
+
+			size += appendedSize;
+			return appendedSize;
 		}
 
 		void AppendChar(char character)
