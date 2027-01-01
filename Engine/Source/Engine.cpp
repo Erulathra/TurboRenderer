@@ -4,6 +4,7 @@
 #include "Graphics.h"
 #include "Renderer/Renderer.h"
 #include "String.h"
+#include "Input.h"
 
 namespace Turbo
 {
@@ -19,11 +20,15 @@ namespace Turbo
 
 		nameDB = String::InitNameDB(persistentMemory);
 		clocks.Init(this);
-
+		
 		/* Initialize Platform */
 		platform = Platform::CreatePlatform(this);
 		check(platform);
 		platform->Init(this);
+
+		/* Initialize input */
+		input = Input::Create(this);
+		input->Init(this);
 
 		/* Initialize ImGui */
 		IMGUI_CHECKVERSION();
@@ -67,6 +72,8 @@ namespace Turbo
 		/* ImGui */
 		platform->ImGuiPlatformShutdown();
 		ImGui::DestroyContext();
+
+		input->Shutdown(this);
 
 		platform->Shutdown();
 	}
@@ -120,69 +127,40 @@ namespace Turbo
 
 	void Engine::PushEvent(EEventType type, const EventData& eventData)
 	{
-		// NOTE(SS): For now we don't need event queue. I will just fire event ad hoc.
+#define HANDLE_EVENT(SERVICE) do { if ((SERVICE)->OnEvent(this, type, eventData)) return; } while (false)
+		HANDLE_EVENT(input);
+#undef HANDLE_EVENT
+
 		OnEvent(type, eventData);
 	}
 
-	void Engine::OnEvent(EEventType type, const EventData& data)
+	bool Engine::OnEvent(EEventType type, const EventData& data)
 	{
 		switch (type)
 		{
 		case EEventType::Sigint:
 			TURBO_LOG(Log, "SIGINT signaled. Requesting shutdown.");
 			shouldTick = false;
-			break;
+			return true;
 		case EEventType::WindowClose:
 			TURBO_LOG(Log, "Window closed. Requesting shutdown.");
 			shouldTick = false;
-			break;
+			return true;
 		case EEventType::WindowResize:
 		{
 			const UVec2 newSize = data.windowResize.newWindowSize;
 			if (gpu->GetSurfaceSize() != newSize)
 			{
 				gpu->RequestSwapchainResize();
+				return true;
 			}
 			break;
 		}
-#if 0 // Input debugging
-		case EEventType::Key:
-		{
-			MakeInlineStringBuilder(msgBuilder, 512);
-			Input::ModsToString(data.key.modifier, msgBuilder);
-			msgBuilder.AppendNul();
-
-			TURBO_LOG(
-				Log,
-				"Keyboard Event: %s, %s, (%s)",
-				Input::KeyToString(data.key.key),
-				Input::ActionToString(data.key.action),
-				msgBuilder.CStr()
-			);
-			break;
-		}
-		case EEventType::Scroll:
-		{
-			TURBO_LOG(Log, "Scroll: (%f, %f)", data.scroll.delta.x, data.scroll.delta.y);
-		}
-#if 0
-		case EEventType::Mouse:
-		{
-			TURBO_LOG(
-				Log,
-				"Mouse: Pos(%f, %f) Delta:(%f, %f)",
-				data.mouse.position.x,
-				data.mouse.position.x,
-				data.mouse.delta.x,
-				data.mouse.delta.y
-			);
-			break;
-		}
-#endif
-#endif
 		default:
 			break;
 		}
+
+		return false;
 	}
 
 	void Clocks::Init(Engine* engine) 

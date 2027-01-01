@@ -104,7 +104,7 @@ namespace Turbo
 			ctx->lastMousePos = newPos;
 
 			engine->PushEvent(
-				EEventType::Mouse,
+				EEventType::MouseMove,
 				{
 					.mouse = {
 						.position = newPos,

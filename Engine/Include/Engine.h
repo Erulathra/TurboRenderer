@@ -1,52 +1,13 @@
 #pragma once
 
+#include "Event.h"
 #include "DataStructures/Arena.h"
-#include "Input.h"
 
 namespace Turbo
 {
 	struct GPUDevice;
 	struct Graphics;
-
-	enum struct EEventType : u32
-	{
-		None,
-
-		Key,
-		Mouse,
-		Scroll,
-
-		WindowClose,
-		WindowResize,
-
-		Sigint,
-	};
-
-	struct EventData
-	{
-		union
-		{
-			struct
-			{
-				UVec2 newWindowSize;
-			} windowResize;
-			struct
-			{
-				EKey key;
-				EKeyAction action;
-				EKeyMod modifier;
-			} key;
-			struct
-			{
-				Vec2 position;
-				Vec2 delta;
-			} mouse;
-			struct
-			{
-				Vec2 delta;
-			} scroll;
-		};
-	};
+	struct Input;
 
 	struct Clocks
 	{
@@ -76,9 +37,10 @@ namespace Turbo
 
 		void* nameDB = nullptr;
 		Platform* platform = nullptr;
+		Input* input = nullptr;
+		Clocks clocks;
 		GPUDevice* gpu = nullptr;
 
-		Clocks clocks;
 		Graphics* graphics = nullptr;
 
 		bool editorMode = true;
@@ -92,6 +54,6 @@ namespace Turbo
 		void TickEditor(); // TODO(SS): Move me to separate file
 
 		void PushEvent(EEventType type, const EventData& eventData);
-		void OnEvent(EEventType type, const EventData& eventData);
+		bool OnEvent(EEventType type, const EventData& eventData);
 	};
 } // namespace Turbo

@@ -1,180 +1,36 @@
 #pragma once
 
+#include "DataStructures/HashMap.h"
+#include "DataStructures/Stack.h"
+#include "Engine.h"
+#include "InputHelpers.h"
+#include "String.h"
+
 namespace Turbo
 {
 	struct StringBuilder;
 
-	enum struct EKey : u8
+	struct ActionListEntry
 	{
-		None,
-
-		Space,
-		Apostrophe,
-		Comma,
-		Minus,
-		Period,
-		Slash,
-
-		Zero,
-		One,
-		Two,
-		Three,
-		Four,
-		Five,
-		Six,
-		Seven,
-		Eight,
-		Nine,
-		Semicolon,
-		Equal,
-
-		A,
-		B,
-		C,
-		D,
-		E,
-		F,
-		G,
-		H,
-		I,
-		J,
-		K,
-		L,
-		M,
-		N,
-		O,
-		P,
-		Q,
-		R,
-		S,
-		T,
-		U,
-		V,
-		W,
-		X,
-		Y,
-		Z,
-
-		LeftBracket,
-		Backslash,
-		RightBracket,
-		Tilde,
-		World1,
-		World2,
-
-		Escape,
-		Enter,
-		Tab,
-		Backspace,
-		Insert,
-		Delete,
-
-		Right,
-		Left,
-		Down,
-		Up,
-
-		PageUp,
-		PageDown,
-		Home,
-		End,
-		CapsLock,
-		ScrollLock,
-		NumLock,
-		PrintScreen,
-		Pause,
-
-		F1,
-		F2,
-		F3,
-		F4,
-		F5,
-		F6,
-		F7,
-		F8,
-		F9,
-		F10,
-		F11,
-		F12,
-		F13,
-		F14,
-		F15,
-		F16,
-		F17,
-		F18,
-		F19,
-		F20,
-		F21,
-		F22,
-		F23,
-		F24,
-		F25,
-
-		NumZero,
-		NumOne,
-		NumTwo,
-		NumThree,
-		NumFour,
-		NumFive,
-		NumSix,
-		NumSeven,
-		NumEight,
-		NumNine,
-		NumDecimal,
-		NumDivide,
-		NumMultiply,
-		NumSubtract,
-		NumAdd,
-		NumEnter,
-		NumEqual,
-
-		LeftShift,
-		LeftControl,
-		LeftAlt,
-		LeftSuper,
-
-		RightShift,
-		RightControl,
-		RightAlt,
-		RightSuper,
-
-		Menu,
-
-		MouseButton1,
-		MouseButton2,
-		MouseButton3,
-		MouseButton4,
-		MouseButton5,
-		MouseButton6,
-		MouseButton7,
-		MouseButton8,
-
-		MouseButtonLeft = MouseButton1,
-		MouseButtonRight = MouseButton2,
-		MouseButtonMiddle = MouseButton3,
+		Name name = Name::None();
+		u32 nextIdx = 0;
 	};
 
-	enum struct EKeyAction : u8
-	{
-		None,
-		Press,
-		Repeat,
-		Release
-	};
-
-	enum struct EKeyMod : u8
-	{
-		None    = 0,
-		Shift   = 1 << 0,
-		Control = 1 << 1,
-		Alt     = 1 << 2,
-	};
-	DEFINE_ENUM_OPERATORS(EKeyMod)
+	/* NOTE(SS): For now, we don't support neither rebinding or removing an action */
 
 	struct Input
 	{
-		static LiteralString KeyToString(EKey key);
-		static LiteralString ActionToString(EKeyAction action);
-		static void ModsToString(EKeyMod mods, StringBuilder& builder);
+		TOpenHashMap<EKey, u32, 128> keyToActionsLookup;
+		TStaticStack<ActionListEntry, 1024> actionList;
+
+		/* Service API */
+		static Input* Create(Engine* engine);
+
+		void Init(Engine* engine);
+		void Shutdown(Engine* engine);
+		bool OnEvent(Engine* engine, EEventType type, const EventData& eventData);
+
+		/* Public API */
+		void RegisterAction(Name actionName, EKey binding);
 	};
-};
+}

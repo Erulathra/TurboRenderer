@@ -35,7 +35,12 @@ struct TStaticStack
 		--size;
 	}
 
+	FORCEINLINE u32 Capacity() const { return capacity; }
+	FORCEINLINE u64 ByteCapacity() const { return capacity * sizeof(T); }
+
 	FORCEINLINE u32 Size() const { return size; }
+	FORCEINLINE u32 ByteSize() const { return size * sizeof(T); }
+
 	void SetSize(u32 newSize)
 	{
 		check(newSize <= capacity);

@@ -42,4 +42,7 @@ namespace Turbo
 
 	template <>
 	FORCEINLINE u64 Hash(const i64& x) { return Hash<u64>((u64)x); }
+
+	template <typename E> requires std::is_enum_v<E>
+	FORCEINLINE u64 Hash(const E& x) { return Hash<u64>((u64)x); }
 }

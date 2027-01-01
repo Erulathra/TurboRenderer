@@ -3,7 +3,69 @@
 
 namespace Turbo
 {
-	LiteralString Input::KeyToString(EKey key) 
+	Input* Input::Create(Engine* engine) { return engine->persistentMemory.Allocate<Input>(); }
+
+	void Input::Init(Engine* engine)
+	{
+		*this = {};
+		actionList.Push(); // We treat idx 0 as null.
+		MemZero(keyToActionsLookup.values, keyToActionsLookup.Capacity() * sizeof(u32));
+	}
+
+	void Input::Shutdown(Engine* engine) {}
+
+	bool Input::OnEvent(Engine* engine, EEventType type, const EventData& eventData) 
+	{
+		if (type == EEventType::Key)
+		{
+			if (u32* foundIdx = keyToActionsLookup.Find(eventData.key.key))
+			{
+				u32 nextIdx = *foundIdx;
+				while (nextIdx != 0) 
+				{
+					const ActionListEntry& action = actionList[nextIdx];
+					nextIdx = action.nextIdx;
+					engine->PushEvent(
+						EEventType::InputAction,
+						{
+							.inputAction = {
+								.name = action.name,
+								.action = eventData.key.action,
+								.modifier = eventData.key.modifier,
+							},
+						}
+					);
+				}
+
+				return true;
+			}
+		}
+
+		return false; 
+	}
+
+	void Input::RegisterAction(Name actionName, EKey binding)
+	{
+		u32& actionIdx = keyToActionsLookup.FindOrAdd(binding);
+		if (actionIdx == 0)
+		{
+			actionList.Push({.name = actionName});
+			actionIdx = actionList.Size() - 1;
+		}
+		else
+		{
+			u32 lastIdx = actionIdx;
+			while (actionList[lastIdx].nextIdx != 0) 
+			{
+				lastIdx = actionList[lastIdx].nextIdx;
+			}
+
+			actionList.Push({.name = actionName});
+			actionList[lastIdx].nextIdx = actionList.Size() - 1;
+		}
+	}
+
+	LiteralString KeyToString(EKey key)
 	{
 		switch (key) 
 		{
@@ -141,7 +203,8 @@ namespace Turbo
 
 		return "Unknown";
 	}
-	LiteralString Input::ActionToString(EKeyAction action)
+
+	LiteralString KeyActionToString(EKeyAction action)
 	{
 		switch (action)
 		{
@@ -169,7 +232,7 @@ namespace Turbo
 		return "Unknown";
 	}
 
-	void Input::ModsToString(EKeyMod mods, StringBuilder& builder) 
+	void KeyModsToString(EKeyMod mods, StringBuilder& builder) 
 	{
 		String::EnumFlagsToString(builder, mods, ModEnumToString);
 	}
